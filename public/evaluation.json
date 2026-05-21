@@ -1,0 +1,12 @@
+{
+    "precision": 0.9016,
+    "recall": 0.909,
+    "hit_rate": 0.8169,
+    "mae": 1.2967,
+    "rmse": 1.7099,
+    "tp": 1869,
+    "fp": 204,
+    "fn": 187,
+    "evaluation_data": 2288,
+    "updated_at": 1779118192.8258793
+}
