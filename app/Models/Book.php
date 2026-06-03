@@ -24,7 +24,6 @@ class Book extends Model
     {
         return $this->hasMany(Rating::class);
     }
-
     public function transactionDetails()
     {
         return $this->hasMany(TransactionDetail::class);

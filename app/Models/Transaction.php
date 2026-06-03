@@ -11,7 +11,10 @@ class Transaction extends Model
 
     protected $fillable = [
         'user_id',
-        'total'
+        'total',
+        'invoice_number',
+        'payment_method',
+        'payment_status'
     ];
 
     public function user()

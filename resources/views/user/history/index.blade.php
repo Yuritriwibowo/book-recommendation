@@ -31,22 +31,38 @@
 
         </div>
 
-        {{-- TRANSACTIONS --}}
+        {{-- TRANSACTION LIST --}}
         @forelse($transactions as $transaction)
             <div class="card mb-4 border-0 shadow-sm">
 
                 <div class="card-body">
 
                     {{-- TOP --}}
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
 
                         <div>
 
-                            <h5 class="fw-bold mb-1">
+                            <h4 class="fw-bold">
 
-                                Transaction #{{ $transaction->id }}
+                                {{ $transaction->invoice_number }}
 
-                            </h5>
+                            </h4>
+
+                            <div class="mt-2">
+
+                                <span class="badge bg-success">
+
+                                    {{ strtoupper($transaction->payment_status) }}
+
+                                </span>
+
+                                <span class="badge bg-primary">
+
+                                    {{ $transaction->payment_method }}
+
+                                </span>
+
+                            </div>
 
                             <small class="text-muted">
 
@@ -56,18 +72,30 @@
 
                         </div>
 
-                        <h5 class="fw-bold text-success mb-0">
+                        <div>
 
-                            Rp {{ number_format($transaction->total, 0, ',', '.') }}
+                            <h3 class="fw-bold text-success">
 
-                        </h5>
+                                Rp {{ number_format($transaction->total, 0, ',', '.') }}
+
+                            </h3>
+
+                        </div>
 
                     </div>
 
                     <hr>
 
-                    {{-- BOOK LIST --}}
+                    {{-- BOOKS --}}
                     @foreach ($transaction->details as $detail)
+                        @php
+
+                            $userRating = \App\Models\Rating::where('user_id', auth()->id())
+                                ->where('book_id', $detail->book->id)
+                                ->first();
+
+                        @endphp
+
                         <div class="row align-items-center mb-4">
 
                             {{-- IMAGE --}}
@@ -75,29 +103,29 @@
 
                                 <img src="{{ $detail->book->image }}" class="img-fluid rounded shadow-sm"
                                     style="
-                            width:100%;
-                            height:120px;
-                            object-fit:cover;
-                        ">
+                                    width:100%;
+                                    height:140px;
+                                    object-fit:cover;
+                                ">
 
                             </div>
 
-                            {{-- BOOK INFO --}}
+                            {{-- INFO --}}
                             <div class="col-md-6">
 
-                                <h6 class="fw-bold mb-1">
+                                <h5 class="fw-bold">
 
                                     {{ $detail->book->title }}
 
-                                </h6>
+                                </h5>
 
-                                <small class="text-muted">
+                                <p class="text-muted mb-1">
 
                                     {{ $detail->book->author }}
 
-                                </small>
+                                </p>
 
-                                <div class="mt-2">
+                                <div class="mb-2">
 
                                     <span class="badge bg-primary">
 
@@ -108,12 +136,26 @@
 
                                 </div>
 
+                                @if ($userRating)
+                                    <span class="badge bg-success">
+
+                                        ⭐ Rated :
+                                        {{ $userRating->rating }}/10
+
+                                    </span>
+                                @else
+                                    <span class="badge bg-warning text-dark">
+
+                                        Not Rated Yet
+
+                                    </span>
+                                @endif
+
                             </div>
 
                             {{-- ACTION --}}
                             <div class="col-md-4 text-end">
 
-                                {{-- VIEW DETAIL --}}
                                 <a href="{{ route('user.books.show', $detail->book->id) }}"
                                     class="btn btn-outline-secondary mb-2">
 
@@ -123,16 +165,27 @@
 
                                 <br>
 
-                                {{-- GIVE RATING --}}
-                                <a href="{{ route('user.rating.page', $transaction->id) }}" class="btn btn-primary">
+                                @if (!$userRating)
+                                    <a href="{{ route('user.rating.page', $transaction->id) }}" class="btn btn-primary">
 
-                                    Give Rating
+                                        Give Rating
 
-                                </a>
+                                    </a>
+                                @else
+                                    <button class="btn btn-success" disabled>
+
+                                        Rated {{ $userRating->rating }}/10
+
+                                    </button>
+                                @endif
 
                             </div>
 
                         </div>
+
+                        @if (!$loop->last)
+                            <hr>
+                        @endif
                     @endforeach
 
                 </div>
@@ -141,12 +194,18 @@
 
         @empty
 
-            <div class="alert alert-info shadow-sm">
+            <div class="alert alert-info">
 
-                You don't have any transactions yet.
+                No transaction found
 
             </div>
         @endforelse
+
+        <div class="mt-3">
+
+            {{ $transactions->links() }}
+
+        </div>
 
     </div>
 

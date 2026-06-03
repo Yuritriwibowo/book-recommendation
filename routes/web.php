@@ -20,6 +20,7 @@ use App\Http\Controllers\ShopController;
 use App\Http\Controllers\User\UserDashboardController;
 use App\Http\Controllers\User\UserBookController;
 use App\Http\Controllers\User\UserTransactionController;
+use App\Http\Controllers\User\PaymentController;
 use App\Http\Controllers\User\RatingController;
 use App\Http\Controllers\User\CartController;
 use App\Http\Controllers\User\RecommendationController;
@@ -142,7 +143,10 @@ Route::middleware(['auth', 'admin'])
             '/dashboard',
             [DashboardController::class, 'index']
         )->name('dashboard');
-
+        Route::get(
+            '/export-evaluasi',
+            [DashboardController::class, 'exportEvaluasi']
+        )->name('exportEvaluasi');
         /*
         |--------------------------------------------------------------------------
         | BOOK CRUD
@@ -300,6 +304,27 @@ Route::middleware(['auth'])
             [RatingController::class, 'page']
         )->name('rating.page');
 
+
+        /*
+|--------------------------------------------------------------------------
+| PAYMENT
+|--------------------------------------------------------------------------
+*/
+
+        Route::get(
+            '/payment',
+            [PaymentController::class, 'index']
+        )->name('payment');
+
+        Route::post(
+            '/payment/process',
+            [PaymentController::class, 'process']
+        )->name('payment.process');
+
+        Route::get(
+            '/payment/success/{transaction}',
+            [PaymentController::class, 'success']
+        )->name('payment.success');
         /*
         |--------------------------------------------------------------------------
         | SUBMIT RATING

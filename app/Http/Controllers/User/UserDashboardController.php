@@ -10,7 +10,11 @@ class UserDashboardController extends Controller
 {
     public function index()
     {
-        $books = Book::latest()->take(8)->get();
+        $books = Book::withCount('ratings')
+            ->withAvg('ratings', 'rating')
+            ->latest()
+            ->take(8)
+            ->get();
 
         $transactions = Transaction::where('user_id', auth()->id())
             ->count();

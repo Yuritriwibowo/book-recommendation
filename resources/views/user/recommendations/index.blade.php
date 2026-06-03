@@ -1,6 +1,24 @@
 @extends('layouts.user')
 
 @section('content')
+    @if (session('success'))
+        <div class="alert alert-success border-0 shadow-sm">
+
+            <h5 class="fw-bold">
+
+                🎉 Thank You!
+
+            </h5>
+
+            <p class="mb-0">
+
+                Your rating has been saved successfully.
+                Here are your personalized book recommendations.
+
+            </p>
+
+        </div>
+    @endif
     <div class="container py-4">
 
         {{-- HEADER --}}
