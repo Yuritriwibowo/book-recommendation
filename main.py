@@ -1,20 +1,17 @@
 import sys
 import json
-import math
-
 import pandas as pd
 import mysql.connector
 
 from sklearn.neighbors import NearestNeighbors
 
 # =========================================
-# USER LOGIN
+# LOGIN USER
 # =========================================
 
 login_user_id = 1
 
-if len(sys.argv) >= 2:
-
+if len(sys.argv) > 1:
     login_user_id = int(sys.argv[1])
 
 # =========================================
@@ -22,11 +19,8 @@ if len(sys.argv) >= 2:
 # =========================================
 
 K = 5
-
 TOP_N = 10
-
 MIN_SIMILARITY = 0.05
-
 
 # =========================================
 # DATABASE
@@ -35,8 +29,8 @@ MIN_SIMILARITY = 0.05
 conn = mysql.connector.connect(
     host="localhost",
     user="root",
-    port="3307",
     password="",
+    port="3307",
     database="book_recommendation"
 )
 
@@ -45,10 +39,7 @@ conn = mysql.connector.connect(
 # =========================================
 
 ratings = pd.read_sql("""
-SELECT
-    user_id,
-    book_id,
-    rating
+SELECT user_id, book_id, rating
 FROM ratings
 """, conn)
 
@@ -56,20 +47,26 @@ books = pd.read_sql("""
 SELECT
     id,
     title,
-    image,
     author,
+    image,
     price
 FROM books
 """, conn)
 
 # =========================================
-# CHECK EMPTY DATA
+# VALIDASI DATA
 # =========================================
 
 if ratings.empty:
 
-    print("[]")
+    print(json.dumps({
+        "recommendations": [],
+        "neighbors": [],
+        "contributions": [],
+        "predictions": []
+    }))
 
+    conn.close()
     sys.exit()
 
 # =========================================
@@ -82,54 +79,57 @@ user_item_matrix = ratings.pivot_table(
     values='rating'
 ).fillna(0)
 
-# =========================================
-# CHECK USER EXIST
-# =========================================
-
 if login_user_id not in user_item_matrix.index:
 
-    print("[]")
+    print(json.dumps({
+        "recommendations": [],
+        "neighbors": [],
+        "contributions": [],
+        "predictions": []
+    }))
 
+    conn.close()
     sys.exit()
 
 # =========================================
-# AUTO ADJUST K
+# AUTO K
 # =========================================
 
 total_users = len(user_item_matrix)
 
 if total_users <= K:
-
     K = total_users - 1
 
 if K <= 0:
-
-    print("[]")
-
-    sys.exit()
+    K = 1
 
 # =========================================
-# USER MEAN RATING
+# USER MEAN
 # =========================================
 
 user_mean_ratings = ratings.groupby(
-    'user_id'
-)['rating'].mean().to_dict()
+    "user_id"
+)["rating"].mean().to_dict()
+
+target_user_mean = user_mean_ratings.get(
+    login_user_id,
+    5
+)
 
 # =========================================
-# TRAIN MODEL
+# MODEL
 # =========================================
 
 model = NearestNeighbors(
-    metric='cosine',
-    algorithm='brute',
+    metric="cosine",
+    algorithm="brute",
     n_neighbors=K + 1
 )
 
 model.fit(user_item_matrix)
 
 # =========================================
-# FIND SIMILAR USERS
+# KNN
 # =========================================
 
 distances, indices = model.kneighbors(
@@ -137,6 +137,7 @@ distances, indices = model.kneighbors(
 )
 
 similar_users = []
+neighbor_data = []
 
 for i in range(1, len(indices[0])):
 
@@ -144,22 +145,21 @@ for i in range(1, len(indices[0])):
         indices[0][i]
     ]
 
-    similarity = 1 - distances[0][i]
-
-    # =====================================
-    # SKIP LOW SIMILARITY
-    # =====================================
+    similarity = (
+        1 - distances[0][i]
+    )
 
     if similarity < MIN_SIMILARITY:
         continue
 
     similar_users.append({
+        "user_id": int(neighbor_id),
+        "similarity": float(similarity)
+    })
 
-        "user_id":
-            int(neighbor_id),
-
-        "similarity":
-            float(similarity)
+    neighbor_data.append({
+        "user_id": int(neighbor_id),
+        "similarity": round(float(similarity), 6)
     })
 
 # =========================================
@@ -167,35 +167,24 @@ for i in range(1, len(indices[0])):
 # =========================================
 
 user_rated_books = ratings[
-    ratings['user_id']
-    == login_user_id
-]['book_id'].tolist()
-
-# =========================================
-# BOOK POPULARITY
-# =========================================
-
-book_popularity = ratings.groupby(
-    'book_id'
-).size().to_dict()
-
-# =========================================
-# RECOMMENDATION STORAGE
-# =========================================
-
-recommendation_scores = {}
-
-similarity_sums = {}
+    ratings.user_id == login_user_id
+]["book_id"].tolist()
 
 # =========================================
 # COLLABORATIVE FILTERING
 # =========================================
 
+recommendation_scores = {}
+similarity_sums = {}
+
+contribution_data = []
+prediction_data = []
+
 for neighbor in similar_users:
 
-    neighbor_id = neighbor['user_id']
+    neighbor_id = neighbor["user_id"]
 
-    similarity = neighbor['similarity']
+    similarity = neighbor["similarity"]
 
     neighbor_mean = user_mean_ratings.get(
         neighbor_id,
@@ -203,26 +192,17 @@ for neighbor in similar_users:
     )
 
     neighbor_ratings = ratings[
-        ratings['user_id']
-        == neighbor_id
+        ratings.user_id == neighbor_id
     ]
 
     for _, row in neighbor_ratings.iterrows():
 
-        book_id = row['book_id']
+        book_id = row["book_id"]
 
-        rating = row['rating']
-
-        # =====================================
-        # SKIP BOOK ALREADY RATED
-        # =====================================
+        rating = row["rating"]
 
         if book_id in user_rated_books:
             continue
-
-        # =====================================
-        # INIT SCORE
-        # =====================================
 
         if book_id not in recommendation_scores:
 
@@ -234,31 +214,46 @@ for neighbor in similar_users:
                 book_id
             ] = 0
 
-        # =====================================
-        # MEAN CENTERING
-        # =====================================
-
         normalized_rating = (
             rating - neighbor_mean
         )
 
+        contribution = (
+            similarity * normalized_rating
+        )
+
         recommendation_scores[
             book_id
-        ] += similarity * normalized_rating
+        ] += contribution
 
         similarity_sums[
             book_id
         ] += abs(similarity)
 
-# =========================================
-# TARGET USER MEAN
-# =========================================
+        contribution_data.append({
 
-target_user_mean = user_mean_ratings.get(
-    login_user_id,
-    5
-)
+            "neighbor":
+                int(neighbor_id),
 
+            "book_id":
+                int(book_id),
+
+            "similarity":
+                round(float(similarity), 6),
+
+            "rating":
+                float(rating),
+
+            "mean":
+                round(float(neighbor_mean), 6),
+
+            "normalized":
+                round(float(normalized_rating), 6),
+
+            "contribution":
+                round(float(contribution), 6)
+
+        })
 
 # =========================================
 # FINAL SCORE
@@ -268,47 +263,99 @@ final_scores = {}
 
 for book_id in recommendation_scores:
 
-    if similarity_sums[book_id] == 0:
+    sim_sum = similarity_sums[book_id]
+
+    if sim_sum == 0:
         continue
 
-    predicted_rating = (
-        target_user_mean
-        +
-        (
-            recommendation_scores[book_id]
-            /
-            similarity_sums[book_id]
-        )
+    weighted_average = (
+
+        recommendation_scores[book_id]
+
+        /
+
+        sim_sum
+
     )
 
-    # batasi rating
-    if predicted_rating > 10:
-        predicted_rating = 10
+    predicted_rating = (
 
-    if predicted_rating < 1:
-        predicted_rating = 1
+        target_user_mean
+
+        +
+
+        weighted_average
+
+    )
+
+    predicted_rating = max(
+        1,
+        min(10, predicted_rating)
+    )
 
     final_scores[book_id] = predicted_rating
+
+    prediction_data.append({
+
+        "book_id":
+            int(book_id),
+
+        "score_sum":
+            round(
+                recommendation_scores[book_id],
+                6
+            ),
+
+        "similarity_sum":
+            round(
+                sim_sum,
+                6
+            ),
+
+        "weighted_average":
+            round(
+                weighted_average,
+                6
+            ),
+
+        "predicted_rating":
+            round(
+                predicted_rating,
+                6
+            )
+
+    })
+
 # =========================================
-# SORT RECOMMENDATION
+# SORT PREDICTION
+# =========================================
+
+prediction_data = sorted(
+    prediction_data,
+    key=lambda x: x["predicted_rating"],
+    reverse=True
+)
+
+# =========================================
+# TOP N
 # =========================================
 
 recommended_books = sorted(
     final_scores.items(),
     key=lambda x: x[1],
     reverse=True
-)
+)[:TOP_N]
 
 # =========================================
-# GENERATE RESULT
+# RESULT
 # =========================================
 
 result = []
 
-for book_id, score in recommended_books[:TOP_N]:
+for book_id, score in recommended_books:
 
     book = books[
-        books['id'] == book_id
+        books["id"] == book_id
     ]
 
     if len(book) == 0:
@@ -319,34 +366,47 @@ for book_id, score in recommended_books[:TOP_N]:
     result.append({
 
         "id":
-            int(book['id']),
+            int(book["id"]),
 
         "title":
-            str(book['title']),
+            str(book["title"]),
 
         "author":
-            str(book['author']),
+            str(book["author"]),
 
         "image":
-            str(book['image']),
+            str(book["image"]),
 
         "price":
-            int(book['price']),
+            int(book["price"]),
 
         "score":
             round(float(score), 2)
+
     })
 
 # =========================================
-# OUTPUT JSON
+# OUTPUT
 # =========================================
+
+output = {
+
+    "recommendations":
+        result,
+
+    "neighbors":
+        neighbor_data,
+
+    "contributions":
+        contribution_data,
+
+    "predictions":
+        prediction_data
+
+}
 
 print(
-    json.dumps(result)
+    json.dumps(output)
 )
-
-# =========================================
-# CLOSE CONNECTION
-# =========================================
 
 conn.close()

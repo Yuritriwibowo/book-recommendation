@@ -9,86 +9,37 @@ class RecommendationController extends Controller
 {
     public function index()
     {
-        // =====================================
-        // NO CACHE
-        // =====================================
-
-        header(
-            "Cache-Control: no-cache, no-store, must-revalidate"
-        );
-
-        header("Pragma: no-cache");
-
-        header("Expires: 0");
-
-        // =====================================
-        // LOGIN USER
-        // =====================================
-
         $userId = Auth::id();
 
-        // =====================================
-        // PYTHON
-        // =====================================
-
         $pythonPath = "python";
-
-        $scriptPath = base_path(
-            'main.py'
-        );
-
-        // =====================================
-        // EXEC PYTHON
-        // =====================================
+        $scriptPath = base_path('main.py');
 
         $output = [];
-
         $returnCode = 0;
 
         exec(
-            "$pythonPath $scriptPath $userId",
+            "$pythonPath \"$scriptPath\" $userId",
             $output,
             $returnCode
         );
 
-        // =====================================
-        // DEFAULT BOOKS
-        // =====================================
+        $json = implode("", $output);
 
-        $books = [];
+        $data = json_decode($json, true);
 
-        // =====================================
-        // OUTPUT TO JSON
-        // =====================================
-
-        $json = implode(
-            "",
-            $output
-        );
-
-        $decoded = json_decode(
-            $json,
-            true
-        );
-
-        // =====================================
-        // VALID JSON
-        // =====================================
-
-        if (
-            is_array($decoded)
-        ) {
-
-            $books = $decoded;
-        }
-
-        // =====================================
-        // VIEW
-        // =====================================
+        $books = $data['recommendations'] ?? [];
+        $neighbors = $data['neighbors'] ?? [];
+        $contributions = $data['contributions'] ?? [];
+        $predictions = $data['predictions'] ?? [];
 
         return view(
             'user.recommendations.index',
-            compact('books')
+            compact(
+                'books',
+                'neighbors',
+                'contributions',
+                'predictions'
+            )
         );
     }
 }

@@ -7,19 +7,18 @@ import mysql.connector
 
 from datetime import datetime
 
-from openpyxl import Workbook
-from openpyxl.utils.dataframe import dataframe_to_rows
-
 from sklearn.neighbors import NearestNeighbors
 from sklearn.metrics import mean_squared_error
 from sklearn.metrics import mean_absolute_error
 
+from openpyxl import Workbook
+from openpyxl.utils.dataframe import dataframe_to_rows
+
 # ==========================================
-# CONFIG SAMA DENGAN MAIN.PY
+# CONFIG
 # ==========================================
 
 K = 5
-TOP_N = 10
 MIN_SIMILARITY = 0.05
 
 # ==========================================
@@ -54,13 +53,11 @@ FROM books
 """, conn)
 
 # ==========================================
-# INFO DATASET
+# INFO
 # ==========================================
 
-total_users = ratings['user_id'].nunique()
-
-total_books = books['id'].nunique()
-
+total_users = ratings.user_id.nunique()
+total_books = books.id.nunique()
 total_ratings = len(ratings)
 
 # ==========================================
@@ -90,10 +87,10 @@ user_item_matrix = train_rows.pivot_table(
 # AUTO K
 # ==========================================
 
-total_users_matrix = len(user_item_matrix)
+total_matrix_users = len(user_item_matrix)
 
-if total_users_matrix <= K:
-    K = total_users_matrix - 1
+if total_matrix_users <= K:
+    K = total_matrix_users - 1
 
 if K <= 0:
     K = 1
@@ -102,12 +99,15 @@ if K <= 0:
 # USER MEAN
 # ==========================================
 
-user_mean_ratings = train_rows.groupby(
-    'user_id'
-)['rating'].mean().to_dict()
+user_mean_ratings = (
+    train_rows
+    .groupby('user_id')['rating']
+    .mean()
+    .to_dict()
+)
 
 # ==========================================
-# MODEL KNN
+# MODEL
 # ==========================================
 
 model = NearestNeighbors(
@@ -117,8 +117,9 @@ model = NearestNeighbors(
 )
 
 model.fit(user_item_matrix)
+
 # ==========================================
-# BUILD ALL NEIGHBORS (SAMA DENGAN COLAB)
+# BUILD NEIGHBOR TABLE
 # ==========================================
 
 neighbor_rows = []
@@ -144,21 +145,22 @@ for user_id in user_item_matrix.index:
             int(neighbor_id),
             round(float(similarity), 6)
         ])
+
 # ==========================================
-# EVALUASI GLOBAL
+# EVALUASI
 # ==========================================
 
 actual = []
 predicted = []
 
 prediction_rows = []
+contribution_rows = []
+formula_rows = []
 
 for _, row in test_rows.iterrows():
 
     user_id = row['user_id']
-
     book_id = row['book_id']
-
     real_rating = row['rating']
 
     if user_id not in user_item_matrix.index:
@@ -169,12 +171,7 @@ for _, row in test_rows.iterrows():
     )
 
     recommendation_score = 0
-
     similarity_sum = 0
-
-    # ======================================
-    # K NEIGHBOR
-    # ======================================
 
     for i in range(1, len(indices[0])):
 
@@ -185,10 +182,6 @@ for _, row in test_rows.iterrows():
         similarity = (
             1 - distances[0][i]
         )
-
-        # ==================================
-        # SIMPAN NEIGHBOR
-        # ==================================
 
         if similarity < MIN_SIMILARITY:
             continue
@@ -202,36 +195,39 @@ for _, row in test_rows.iterrows():
         if rating_row.empty:
             continue
 
-        neighbor_rating = (
-            rating_row.iloc[0]['rating']
-        )
+        neighbor_rating = rating_row.iloc[0]['rating']
 
-        neighbor_mean = (
-            user_mean_ratings.get(
-                neighbor_id,
-                0
-            )
+        neighbor_mean = user_mean_ratings.get(
+            neighbor_id,
+            0
         )
 
         normalized_rating = (
-            neighbor_rating
-            -
+            neighbor_rating -
             neighbor_mean
         )
 
-        recommendation_score += (
-            similarity
-            *
+        contribution = (
+            similarity *
             normalized_rating
         )
+
+        recommendation_score += contribution
 
         similarity_sum += abs(
             similarity
         )
 
-    # ======================================
-    # PREDIKSI
-    # ======================================
+        contribution_rows.append([
+            int(user_id),
+            int(book_id),
+            int(neighbor_id),
+            round(float(similarity),6),
+            round(float(neighbor_rating),6),
+            round(float(neighbor_mean),6),
+            round(float(normalized_rating),6),
+            round(float(contribution),6)
+        ])
 
     target_user_mean = (
         user_mean_ratings.get(
@@ -243,17 +239,18 @@ for _, row in test_rows.iterrows():
     if similarity_sum == 0:
 
         prediction = target_user_mean
+        weighted_average = 0
 
     else:
 
+        weighted_average = (
+            recommendation_score /
+            similarity_sum
+        )
+
         prediction = (
-            target_user_mean
-            +
-            (
-                recommendation_score
-                /
-                similarity_sum
-            )
+            target_user_mean +
+            weighted_average
         )
 
     prediction = max(
@@ -262,27 +259,27 @@ for _, row in test_rows.iterrows():
     )
 
     actual.append(real_rating)
-
     predicted.append(prediction)
 
-    # ======================================
-    # SIMPAN PREDICTION
-    # ======================================
-
     prediction_rows.append([
-
         int(user_id),
-
         int(book_id),
-
         float(real_rating),
+        round(float(prediction),4)
+    ])
 
-        round(float(prediction), 4)
-
+    formula_rows.append([
+        int(user_id),
+        int(book_id),
+        round(float(recommendation_score),6),
+        round(float(similarity_sum),6),
+        round(float(weighted_average),6),
+        round(float(target_user_mean),6),
+        round(float(prediction),6)
     ])
 
 # ==========================================
-# MAE RMSE
+# METRIC
 # ==========================================
 
 rmse = np.sqrt(
@@ -297,16 +294,12 @@ mae = mean_absolute_error(
     predicted
 )
 
-# ==========================================
-# PRECISION
-# ==========================================
-
 threshold = 7
 
-relevant = 0
 recommended = 0
+relevant = 0
 
-for a, p in zip(actual, predicted):
+for a,p in zip(actual,predicted):
 
     if p >= threshold:
 
@@ -331,110 +324,60 @@ if len(sys.argv) > 1 and sys.argv[1] == "export":
     wb = Workbook()
 
     # ======================================
-    # SHEET 1 - EVALUATION
+    # Evaluation
     # ======================================
 
-    ws_eval = wb.active
+    ws = wb.active
+    ws.title = "Evaluation"
 
-    ws_eval.title = "Evaluation"
+    ws.append(["Metric","Value"])
+    ws.append(["RMSE", round(rmse,4)])
+    ws.append(["MAE", round(mae,4)])
+    ws.append(["Precision", round(precision*100,2)])
+    ws.append(["Users", total_users])
+    ws.append(["Books", total_books])
+    ws.append(["Ratings", total_ratings])
 
-    ws_eval.append([
-        "Metric",
-        "Value"
-    ])
-
-    ws_eval.append([
-        "RMSE",
-        round(rmse, 4)
-    ])
-
-    ws_eval.append([
-        "MAE",
-        round(mae, 4)
-    ])
-
-    ws_eval.append([
-        "Precision (%)",
-        round(precision * 100, 2)
-    ])
-
-    ws_eval.append([
-        "Total Users",
-        total_users
-    ])
-
-    ws_eval.append([
-        "Total Books",
-        total_books
-    ])
-
-    ws_eval.append([
-        "Total Ratings",
-        total_ratings
-    ])
-    
-    ws_eval.append([
-        "Train Rows",
-        len(train_rows)
-    ])
-
-    ws_eval.append([
-        "Test Rows",
-        len(test_rows)
-    ])
     # ======================================
-    # SHEET 2 - PREDICTIONS
+    # Predictions
     # ======================================
 
-    prediction_df = pd.DataFrame(
-
+    pred_df = pd.DataFrame(
         prediction_rows,
-
         columns=[
-
             "User ID",
-
             "Book ID",
-
             "Actual Rating",
-
             "Predicted Rating"
-
         ]
     )
 
     ws_pred = wb.create_sheet(
-        title="Predictions"
+        "Predictions"
     )
 
     for row in dataframe_to_rows(
-        prediction_df,
+        pred_df,
         index=False,
         header=True
     ):
         ws_pred.append(row)
 
     # ======================================
-    # SHEET 3 - NEIGHBORS
+    # Neighbor
     # ======================================
 
     neighbor_df = pd.DataFrame(
-
         neighbor_rows,
-
         columns=[
-
             "User",
-
             "Neighbor",
-
             "Similarity"
-
         ]
     )
 
     ws_neighbor = wb.create_sheet(
-        title="Neighbors"
+        "Neighbors"
     )
 
     for row in dataframe_to_rows(
@@ -445,42 +388,75 @@ if len(sys.argv) > 1 and sys.argv[1] == "export":
         ws_neighbor.append(row)
 
     # ======================================
-    # AUTO WIDTH
+    # Contribution
     # ======================================
 
-    for ws in wb.worksheets:
-
-        for column_cells in ws.columns:
-
-            length = max(
-
-                len(str(cell.value))
-                if cell.value else 0
-
-                for cell in column_cells
-
-            )
-
-            ws.column_dimensions[
-                column_cells[0].column_letter
-            ].width = length + 5
-
-    # ======================================
-    # SAVE FILE
-    # ======================================
-
-    BASE_DIR = os.path.dirname(
-        os.path.abspath(__file__)
+    contribution_df = pd.DataFrame(
+        contribution_rows,
+        columns=[
+            "Target User",
+            "Book ID",
+            "Neighbor",
+            "Similarity",
+            "Neighbor Rating",
+            "Neighbor Mean",
+            "Normalized Rating",
+            "Contribution"
+        ]
     )
 
-    PUBLIC_DIR = os.path.join(
-        BASE_DIR,
+    ws_contribution = wb.create_sheet(
+        "Contribution"
+    )
+
+    for row in dataframe_to_rows(
+        contribution_df,
+        index=False,
+        header=True
+    ):
+        ws_contribution.append(row)
+
+    # ======================================
+    # Formula
+    # ======================================
+
+    formula_df = pd.DataFrame(
+        formula_rows,
+        columns=[
+            "User ID",
+            "Book ID",
+            "Recommendation Score",
+            "Similarity Sum",
+            "Weighted Average",
+            "Target Mean",
+            "Predicted Rating"
+        ]
+    )
+
+    ws_formula = wb.create_sheet(
+        "Manual Formula"
+    )
+
+    for row in dataframe_to_rows(
+        formula_df,
+        index=False,
+        header=True
+    ):
+        ws_formula.append(row)
+
+    # ======================================
+    # SAVE
+    # ======================================
+
+    public_dir = os.path.join(
+        os.path.dirname(
+            os.path.abspath(__file__)
+        ),
         "public"
     )
 
-    if not os.path.exists(PUBLIC_DIR):
-
-        os.makedirs(PUBLIC_DIR)
+    if not os.path.exists(public_dir):
+        os.makedirs(public_dir)
 
     filename = (
         "VALIDASI_GLOBAL_" +
@@ -490,39 +466,35 @@ if len(sys.argv) > 1 and sys.argv[1] == "export":
         ".xlsx"
     )
 
-    OUTPUT_FILE = os.path.join(
-        PUBLIC_DIR,
+    output_file = os.path.join(
+        public_dir,
         filename
     )
 
-    wb.save(OUTPUT_FILE)
+    wb.save(output_file)
 
     print(json.dumps({
-
-        "status": "success",
-
-        "filename": filename
-
+        "status":"success",
+        "filename":filename
     }))
 
     conn.close()
-
     sys.exit()
 
 # ==========================================
-# JSON DASHBOARD
+# DASHBOARD JSON
 # ==========================================
 
 result = {
 
     "rmse":
-        round(float(rmse), 4),
+        round(float(rmse),4),
 
     "mae":
-        round(float(mae), 4),
+        round(float(mae),4),
 
     "precision":
-        round(float(precision), 4),
+        round(float(precision),4),
 
     "users":
         int(total_users),
@@ -532,7 +504,6 @@ result = {
 
     "ratings":
         int(total_ratings)
-
 }
 
 print(json.dumps(result))
