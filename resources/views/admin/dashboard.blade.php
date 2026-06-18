@@ -126,110 +126,89 @@
         </div>
 
         {{-- EVALUASI SISTEM --}}
+        <h4 class="fw-bold mb-3">Evaluasi Sistem Rekomendasi (Global)</h4>
         <div class="mb-3">
+            <a href="{{ route('admin.exportEvaluasi') }}" class="btn btn-success">
+                <i class="fas fa-file-excel"></i> Export Hasil Evaluasi
+            </a>
+        </div>
 
-    <a
-        href="{{ route('admin.exportEvaluasi') }}"
-        class="btn btn-success"
-    >
-
-        <i class="fas fa-file-excel"></i>
-
-        Export Hasil Evaluasi
-
-    </a>
-
-</div>
+        {{-- PREDICTION ACCURACY METRICS --}}
         <div class="row g-4 mb-4">
 
-            <div class="col-lg-4">
-
+            <div class="col-lg-3">
                 <div class="card border-success shadow-sm">
-
                     <div class="card-body text-center">
-
-                        <h6 class="text-muted">
-
-                            Global RMSE
-
-                        </h6>
-
-                        <h1 class="text-success fw-bold">
-
-                            {{ $evaluation['rmse'] ?? 0 }}
-
-                        </h1>
-
-                        <small>
-
-                            Semakin kecil semakin baik
-
-                        </small>
-
+                        <h6 class="text-muted">RMSE</h6>
+                        <h2 class="text-success fw-bold">{{ $evaluation['rmse'] ?? 0 }}</h2>
+                        <small>Semakin kecil semakin baik</small>
                     </div>
-
                 </div>
-
             </div>
 
-            <div class="col-lg-4">
-
+            <div class="col-lg-3">
                 <div class="card border-primary shadow-sm">
-
                     <div class="card-body text-center">
-
-                        <h6 class="text-muted">
-
-                            Global MAE
-
-                        </h6>
-
-                        <h1 class="text-primary fw-bold">
-
-                            {{ $evaluation['mae'] ?? 0 }}
-
-                        </h1>
-
-                        <small>
-
-                            Error rata-rata prediksi
-
-                        </small>
-
+                        <h6 class="text-muted">MAE</h6>
+                        <h2 class="text-primary fw-bold">{{ $evaluation['mae'] ?? 0 }}</h2>
+                        <small>Error rata-rata</small>
                     </div>
-
                 </div>
-
             </div>
 
-            <div class="col-lg-4">
-
-                <div class="card border-warning shadow-sm">
-
+            <div class="col-lg-3">
+                <div class="card border-info shadow-sm">
                     <div class="card-body text-center">
-
-                        <h6 class="text-muted">
-
-                            Precision@10
-
-                        </h6>
-
-                        <h1 class="text-warning fw-bold">
-
-                            {{ round(($evaluation['precision'] ?? 0) * 100, 2) }}%
-
-                        </h1>
-
-                        <small>
-
-                            Akurasi rekomendasi
-
-                        </small>
-
+                        <h6 class="text-muted">F1 Score</h6>
+                        <h2 class="text-info fw-bold">{{ round(($evaluation['f1_score'] ?? 0) * 100, 2) }}%</h2>
+                        <small>Harmonic mean precision & recall</small>
                     </div>
-
                 </div>
+            </div>
 
+        </div>
+
+        {{-- CLASSIFICATION METRICS --}}
+        <div class="row g-4 mb-4">
+
+            <div class="col-lg-3">
+                <div class="card border-warning shadow-sm">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted">Precision</h6>
+                        <h2 class="text-warning fw-bold">{{ round(($evaluation['precision'] ?? 0) * 100, 2) }}%</h2>
+                        <small>Books relevant dari rekomendasi</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-3">
+                <div class="card border-danger shadow-sm">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted">Recall</h6>
+                        <h2 class="text-danger fw-bold">{{ round(($evaluation['recall'] ?? 0) * 100, 2) }}%</h2>
+                        <small>Books relevant yang ditemukan</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-3">
+                <div class="card border-warning shadow-sm">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted">Precision@10</h6>
+                        <h2 class="text-warning fw-bold">{{ round(($evaluation['precision_at_10'] ?? 0) * 100, 2) }}%</h2>
+                        <small>Precision dalam top-10</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-3">
+                <div class="card border-danger shadow-sm">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted">Recall@10</h6>
+                        <h2 class="text-danger fw-bold">{{ round(($evaluation['recall_at_10'] ?? 0) * 100, 2) }}%</h2>
+                        <small>Recall dalam top-10</small>
+                    </div>
+                </div>
             </div>
 
         </div>

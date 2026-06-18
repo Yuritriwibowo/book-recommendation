@@ -19,7 +19,14 @@ from openpyxl.utils.dataframe import dataframe_to_rows
 # ==========================================
 
 K = 5
-MIN_SIMILARITY = 0.05
+
+MIN_SIMILARITY = 0.10
+
+MIN_COMMON_BOOKS = 1
+
+TOP_N = 10
+
+RELEVANCE_THRESHOLD = 7
 
 # ==========================================
 # DATABASE
@@ -105,7 +112,29 @@ user_mean_ratings = (
     .mean()
     .to_dict()
 )
+def count_common_books(
+    user_a,
+    user_b,
+    train_rows
+):
 
+    books_a = set(
+        train_rows[
+            train_rows.user_id == user_a
+        ]["book_id"]
+    )
+
+    books_b = set(
+        train_rows[
+            train_rows.user_id == user_b
+        ]["book_id"]
+    )
+
+    return len(
+        books_a.intersection(
+            books_b
+        )
+    )
 # ==========================================
 # MODEL
 # ==========================================
@@ -183,7 +212,16 @@ for _, row in test_rows.iterrows():
             1 - distances[0][i]
         )
 
+        common_books = count_common_books(
+            user_id,
+            neighbor_id,
+            train_rows
+        )
+
         if similarity < MIN_SIMILARITY:
+            continue
+
+        if common_books < MIN_COMMON_BOOKS:
             continue
 
         rating_row = train_rows[
@@ -294,27 +332,117 @@ mae = mean_absolute_error(
     predicted
 )
 
-threshold = 7
-
 recommended = 0
-relevant = 0
+relevant_recommended = 0
+relevant_total = 0
 
-for a,p in zip(actual,predicted):
+for actual_rating, predicted_rating in zip(
+    actual,
+    predicted
+):
 
-    if p >= threshold:
+    if actual_rating >= RELEVANCE_THRESHOLD:
+        relevant_total += 1
+
+    if predicted_rating >= RELEVANCE_THRESHOLD:
 
         recommended += 1
 
-        if a >= threshold:
+        if actual_rating >= RELEVANCE_THRESHOLD:
 
-            relevant += 1
+            relevant_recommended += 1
 
 precision = (
-    relevant / recommended
+    relevant_recommended / recommended
     if recommended > 0
     else 0
 )
 
+recall = (
+    relevant_recommended / relevant_total
+    if relevant_total > 0
+    else 0
+)
+
+f1_score = (
+    2 * precision * recall
+    /
+    (precision + recall)
+    if (precision + recall) > 0
+    else 0
+)
+top_n_precision_scores = []
+top_n_recall_scores = []
+
+# Buat DataFrame dari prediction_rows dengan predicted rating
+pred_df = pd.DataFrame(
+    prediction_rows,
+    columns=[
+        "user_id",
+        "book_id",
+        "actual_rating",
+        "predicted_rating"
+    ]
+)
+
+users = pred_df.user_id.unique()
+
+for target_user in users:
+    
+    user_predictions = pred_df[
+        pred_df.user_id == target_user
+    ]
+    
+    if len(user_predictions) == 0:
+        continue
+    
+    # Urutkan berdasarkan PREDICTED rating (bukan actual rating!)
+    user_predictions_sorted = user_predictions.sort_values(
+        "predicted_rating",
+        ascending=False
+    )[:TOP_N]
+    
+    # Tentukan relevant books (based on actual rating >= threshold)
+    relevant_books = set(
+        pred_df[
+            (pred_df.user_id == target_user) &
+            (pred_df.actual_rating >= RELEVANCE_THRESHOLD)
+        ]["book_id"]
+    )
+    
+    if len(relevant_books) == 0:
+        continue
+    
+    # Top N recommended books
+    recommended_books = set(
+        user_predictions_sorted["book_id"]
+    )
+    
+    # Hitung hits
+    hits = len(
+        recommended_books.intersection(
+            relevant_books
+        )
+    )
+    
+    # Precision@10 dan Recall@10
+    precision_k = hits / len(recommended_books)
+    recall_k = hits / len(relevant_books)
+    
+    top_n_precision_scores.append(precision_k)
+    top_n_recall_scores.append(recall_k)
+
+precision_at_k = (
+    np.mean(top_n_precision_scores)
+    if len(top_n_precision_scores) > 0
+    else 0
+)
+
+recall_at_k = (
+    np.mean(top_n_recall_scores)
+    if len(top_n_recall_scores) > 0
+    else 0
+)
 # ==========================================
 # EXPORT EXCEL
 # ==========================================
@@ -333,7 +461,32 @@ if len(sys.argv) > 1 and sys.argv[1] == "export":
     ws.append(["Metric","Value"])
     ws.append(["RMSE", round(rmse,4)])
     ws.append(["MAE", round(mae,4)])
-    ws.append(["Precision", round(precision*100,2)])
+    ws.append([
+        "Precision",
+        round(precision * 100, 2)
+    ])
+    ws.append([
+        "Recall",
+        round(recall * 100, 2)
+    ])
+    ws.append([
+        "F1 Score",
+        round(f1_score * 100, 2)
+    ])
+    ws.append([
+        "Precision@10",
+        round(
+            precision_at_k * 100,
+            2
+        )
+    ])
+    ws.append([
+        "Recall@10",
+        round(
+            recall_at_k * 100,
+            2
+        )
+    ])
     ws.append(["Users", total_users])
     ws.append(["Books", total_books])
     ws.append(["Ratings", total_ratings])
@@ -486,26 +639,17 @@ if len(sys.argv) > 1 and sys.argv[1] == "export":
 # ==========================================
 
 result = {
-
-    "rmse":
-        round(float(rmse),4),
-
-    "mae":
-        round(float(mae),4),
-
-    "precision":
-        round(float(precision),4),
-
-    "users":
-        int(total_users),
-
-    "books":
-        int(total_books),
-
-    "ratings":
-        int(total_ratings)
+    "rmse": round(float(rmse),4),
+    "mae": round(float(mae),4),
+    "precision": round(float(precision),4),
+    "recall": round(float(recall),4),
+    "f1_score": round(float(f1_score),4),
+    "precision_at_10": round(float(precision_at_k), 4),
+    "recall_at_10": round(float(recall_at_k), 4),
+    "users": int(total_users),
+    "books": int(total_books),
+    "ratings": int(total_ratings)
 }
-
 print(json.dumps(result))
 
 conn.close()

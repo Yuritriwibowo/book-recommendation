@@ -20,7 +20,8 @@ if len(sys.argv) > 1:
 
 K = 5
 TOP_N = 10
-MIN_SIMILARITY = 0.05
+MIN_SIMILARITY = 0.10
+MIN_COMMON_BOOKS = 1
 
 # =========================================
 # DATABASE
@@ -117,6 +118,33 @@ target_user_mean = user_mean_ratings.get(
 )
 
 # =========================================
+# COUNT COMMON BOOKS
+# =========================================
+
+def count_common_books(
+    user_a,
+    user_b
+):
+
+    books_a = set(
+        ratings[
+            ratings.user_id == user_a
+        ]["book_id"]
+    )
+
+    books_b = set(
+        ratings[
+            ratings.user_id == user_b
+        ]["book_id"]
+    )
+
+    return len(
+        books_a.intersection(
+            books_b
+        )
+    )
+
+# =========================================
 # MODEL
 # =========================================
 
@@ -149,7 +177,25 @@ for i in range(1, len(indices[0])):
         1 - distances[0][i]
     )
 
-    if similarity < MIN_SIMILARITY:
+    common_books = count_common_books(
+        login_user_id,
+        neighbor_id
+    )
+
+    passed_filter = (
+        similarity >= MIN_SIMILARITY
+        and
+        common_books >= MIN_COMMON_BOOKS
+    )
+
+    neighbor_data.append({
+        "user_id": int(neighbor_id),
+        "similarity": round(float(similarity), 6),
+        "common_books": int(common_books),
+        "passed": bool(passed_filter)
+    })
+
+    if not passed_filter:
         continue
 
     similar_users.append({
@@ -157,10 +203,8 @@ for i in range(1, len(indices[0])):
         "similarity": float(similarity)
     })
 
-    neighbor_data.append({
-        "user_id": int(neighbor_id),
-        "similarity": round(float(similarity), 6)
-    })
+# Logging untuk debug (ke stderr, tidak merusak JSON)
+print(f"DEBUG: Login User {login_user_id}, Total Neighbors: {len(neighbor_data)}, Passed Filter: {len(similar_users)}", file=sys.stderr)
 
 # =========================================
 # USER RATED BOOKS
