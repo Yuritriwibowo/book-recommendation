@@ -14,7 +14,7 @@ class UserSeeder extends Seeder
             'id' => 1,
             'name' => 'Administrator',
             'email' => 'admin@gmail.com',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('admin12345'),
             'role' => 'admin'
         ]);
 

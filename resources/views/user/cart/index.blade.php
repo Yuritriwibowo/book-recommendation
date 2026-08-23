@@ -3,7 +3,7 @@
 @section('content')
 
     <h2 class="mb-4">
-        Shopping Cart
+        Keranjang Belanja
     </h2>
 
     @if (session('success'))
@@ -92,7 +92,7 @@
 
                             <button class="btn btn-danger btn-sm">
 
-                                Remove
+                                Hapus
 
                             </button>
 
@@ -116,7 +116,7 @@
 
                     <button type="button" class="btn btn-success btn-lg rounded-pill px-5" onclick="submitCheckout()">
 
-                        🛒 Checkout All
+                        🛒 Checkout
 
                     </button>
 
@@ -144,7 +144,7 @@
     @else
         <div class="alert alert-info">
 
-            Cart masih kosong
+            Keranjang masih kosong
 
         </div>
     @endif

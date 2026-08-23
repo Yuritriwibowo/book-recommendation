@@ -1,264 +1,242 @@
 @extends('layouts.admin')
 
 @section('content')
-    <div class="container-fluid">
 
-        {{-- HEADER --}}
-        <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container-fluid">
 
-            <div>
+    {{-- Header --}}
+    <div class="d-flex justify-content-between align-items-center mb-4">
 
-                <h2 class="fw-bold">
+        <div>
 
-                    Dashboard Admin
+            <h2 class="fw-bold">
 
-                </h2>
+                Dashboard Admin
 
-                <p class="text-muted">
+            </h2>
 
-                    Monitoring Sistem Rekomendasi Buku
+            <p class="text-muted">
 
-                </p>
+                Monitoring Sistem Rekomendasi Buku
 
-            </div>
-
-        </div>
-
-        {{-- STATISTIK UTAMA --}}
-        <div class="row g-4 mb-4">
-
-            <div class="col-lg-3">
-
-                <div class="card h-100 border-0 shadow">
-
-                    <div class="card-body">
-
-                        <h6 class="text-muted">
-
-                            Total Books
-
-                        </h6>
-
-                        <h2 class="fw-bold text-primary">
-
-                            {{ number_format($totalBooks) }}
-
-                        </h2>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div class="col-lg-3">
-
-                <div class="card h-100 border-0 shadow">
-
-                    <div class="card-body">
-
-                        <h6 class="text-muted">
-
-                            Total Users
-
-                        </h6>
-
-                        <h2 class="fw-bold text-success">
-
-                            {{ number_format($totalUsers) }}
-
-                        </h2>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div class="col-lg-3">
-
-                <div class="card h-100 border-0 shadow">
-
-                    <div class="card-body">
-
-                        <h6 class="text-muted">
-
-                            Transactions
-
-                        </h6>
-
-                        <h2 class="fw-bold text-warning">
-
-                            {{ number_format($totalTransactions) }}
-
-                        </h2>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div class="col-lg-3">
-
-                <div class="card h-100 border-0 shadow">
-
-                    <div class="card-body">
-
-                        <h6 class="text-muted">
-
-                            Total Sales
-
-                        </h6>
-
-                        <h2 class="fw-bold text-danger">
-
-                            Rp {{ number_format($totalSales, 0, ',', '.') }}
-
-                        </h2>
-
-                    </div>
-
-                </div>
-
-            </div>
+            </p>
 
         </div>
 
-        {{-- EVALUASI SISTEM --}}
-        <h4 class="fw-bold mb-3">Evaluasi Sistem Rekomendasi (Global)</h4>
-        <div class="mb-3">
-            <a href="{{ route('admin.exportEvaluasi') }}" class="btn btn-success">
-                <i class="fas fa-file-excel"></i> Export Hasil Evaluasi
+        <div>
+
+            <a href="{{ route('admin.evaluation') }}"
+               class="btn btn-primary">
+
+                <i class="fas fa-chart-line"></i>
+
+                Evaluasi Sistem
+
             </a>
-        </div>
-
-        {{-- PREDICTION ACCURACY METRICS --}}
-        <div class="row g-4 mb-4">
-
-            <div class="col-lg-3">
-                <div class="card border-success shadow-sm">
-                    <div class="card-body text-center">
-                        <h6 class="text-muted">RMSE</h6>
-                        <h2 class="text-success fw-bold">{{ $evaluation['rmse'] ?? 0 }}</h2>
-                        <small>Semakin kecil semakin baik</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-3">
-                <div class="card border-primary shadow-sm">
-                    <div class="card-body text-center">
-                        <h6 class="text-muted">MAE</h6>
-                        <h2 class="text-primary fw-bold">{{ $evaluation['mae'] ?? 0 }}</h2>
-                        <small>Error rata-rata</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-3">
-                <div class="card border-info shadow-sm">
-                    <div class="card-body text-center">
-                        <h6 class="text-muted">F1 Score</h6>
-                        <h2 class="text-info fw-bold">{{ round(($evaluation['f1_score'] ?? 0) * 100, 2) }}%</h2>
-                        <small>Harmonic mean precision & recall</small>
-                    </div>
-                </div>
-            </div>
 
         </div>
+        
 
-        {{-- CLASSIFICATION METRICS --}}
-        <div class="row g-4 mb-4">
+    </div>
 
-            <div class="col-lg-3">
-                <div class="card border-warning shadow-sm">
-                    <div class="card-body text-center">
-                        <h6 class="text-muted">Precision</h6>
-                        <h2 class="text-warning fw-bold">{{ round(($evaluation['precision'] ?? 0) * 100, 2) }}%</h2>
-                        <small>Books relevant dari rekomendasi</small>
-                    </div>
+    {{-- Statistik --}}
+    <div class="row g-4">
+
+        <div class="col-lg-3">
+
+            <div class="card shadow border-0 h-100">
+
+                <div class="card-body text-center">
+
+                    <i class="fas fa-book fa-3x text-primary mb-3"></i>
+
+                    <h6 class="text-muted">
+
+                        Total Buku
+
+                    </h6>
+
+                    <h2 class="fw-bold text-primary">
+
+                        {{ number_format($totalBooks) }}
+
+                    </h2>
+
                 </div>
-            </div>
 
-            <div class="col-lg-3">
-                <div class="card border-danger shadow-sm">
-                    <div class="card-body text-center">
-                        <h6 class="text-muted">Recall</h6>
-                        <h2 class="text-danger fw-bold">{{ round(($evaluation['recall'] ?? 0) * 100, 2) }}%</h2>
-                        <small>Books relevant yang ditemukan</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-3">
-                <div class="card border-warning shadow-sm">
-                    <div class="card-body text-center">
-                        <h6 class="text-muted">Precision@10</h6>
-                        <h2 class="text-warning fw-bold">{{ round(($evaluation['precision_at_10'] ?? 0) * 100, 2) }}%</h2>
-                        <small>Precision dalam top-10</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-3">
-                <div class="card border-danger shadow-sm">
-                    <div class="card-body text-center">
-                        <h6 class="text-muted">Recall@10</h6>
-                        <h2 class="text-danger fw-bold">{{ round(($evaluation['recall_at_10'] ?? 0) * 100, 2) }}%</h2>
-                        <small>Recall dalam top-10</small>
-                    </div>
-                </div>
             </div>
 
         </div>
 
-        {{-- DATASET INFO --}}
-        <div class="card border-0 shadow">
+        <div class="col-lg-3">
 
-            <div class="card-header bg-dark text-white">
+            <div class="card shadow border-0 h-100">
 
-                Informasi Dataset & Evaluasi
+                <div class="card-body text-center">
+
+                    <i class="fas fa-users fa-3x text-success mb-3"></i>
+
+                    <h6 class="text-muted">
+
+                        Total User
+
+                    </h6>
+
+                    <h2 class="fw-bold text-success">
+
+                        {{ number_format($totalUsers) }}
+
+                    </h2>
+
+                </div>
 
             </div>
 
-            <div class="card-body">
+        </div>
 
-                <div class="row">
+        <div class="col-lg-3">
 
-                    <div class="col-md-4">
+            <div class="card shadow border-0 h-100">
 
-                        <h6>Total User Rating</h6>
+                <div class="card-body text-center">
 
-                        <h3>
+                    <i class="fas fa-shopping-cart fa-3x text-warning mb-3"></i>
 
-                            {{ number_format($evaluation['ratings'] ?? 0) }}
+                    <h6 class="text-muted">
 
-                        </h3>
+                        Total Transaksi
+
+                    </h6>
+
+                    <h2 class="fw-bold text-warning">
+
+                        {{ number_format($totalTransactions) }}
+
+                    </h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-3">
+
+            <div class="card shadow border-0 h-100">
+
+                <div class="card-body text-center">
+
+                    <i class="fas fa-money-bill-wave fa-3x text-danger mb-3"></i>
+
+                    <h6 class="text-muted">
+
+                        Total Penjualan
+
+                    </h6>
+
+                    <h2 class="fw-bold text-danger">
+
+                        Rp {{ number_format($totalSales,0,',','.') }}
+
+                    </h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {{-- Informasi Sistem --}}
+    <div class="row mt-5">
+
+        <div class="col-lg-12">
+
+            <div class="card shadow border-0">
+
+                <div class="card-body text-center p-5">
+
+                    <i class="fas fa-book-reader fa-4x text-primary mb-4"></i>
+
+                    <h3 class="fw-bold">
+
+                        Sistem Rekomendasi Buku
+
+                    </h3>
+
+                    <p class="text-muted mt-3">
+
+                        Sistem ini menggunakan algoritma
+                        <strong>K-Nearest Neighbor (KNN)</strong>
+                        dan
+                        <strong>User-Based Collaborative Filtering</strong>
+                        untuk menghasilkan
+                        <strong>10 rekomendasi buku terbaik (Top-10 Recommendation)</strong>
+                        berdasarkan histori penilaian (rating) pengguna.
+
+                    </p>
+
+                    <hr>
+
+                    <div class="row mt-4">
+
+                        <div class="col-md-4">
+
+                            <i class="fas fa-database fa-2x text-primary mb-2"></i>
+
+                            <h5>Dataset</h5>
+
+                            <p class="text-muted">
+
+                                Book-Crossing Dataset
+
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <i class="fas fa-brain fa-2x text-success mb-2"></i>
+
+                            <h5>Algoritma</h5>
+
+                            <p class="text-muted">
+
+                                KNN + User-Based Collaborative Filtering
+
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <i class="fas fa-chart-bar fa-2x text-warning mb-2"></i>
+
+                            <h5>Evaluasi</h5>
+
+                            <p class="text-muted">
+
+                               RMSE, MAE, Precision, Recall, F1-Score,
+                                Precision@10, Recall@10,
+                                dan Confusion Matrix
+
+                            </p>
+
+                        </div>
 
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="mt-4">
 
-                        <h6>User Aktif</h6>
+                        <a href="{{ route('admin.evaluation') }}"
+                           class="btn btn-primary btn-lg">
 
-                        <h3>
+                            <i class="fas fa-chart-line"></i>
 
-                            {{ number_format($evaluation['users'] ?? 0) }}
+                            Buka Halaman Evaluasi Sistem
 
-                        </h3>
-
-                    </div>
-
-                    <div class="col-md-4">
-
-                        <h6>Buku Dalam Dataset</h6>
-
-                        <h3>
-
-                            {{ number_format($evaluation['books'] ?? 0) }}
-
-                        </h3>
+                        </a>
 
                     </div>
 
@@ -269,4 +247,7 @@
         </div>
 
     </div>
+
+</div>
+
 @endsection

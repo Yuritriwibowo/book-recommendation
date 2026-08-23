@@ -18,7 +18,7 @@ from openpyxl.utils.dataframe import dataframe_to_rows
 # CONFIG
 # ==========================================
 
-K = 5
+K = 10
 
 MIN_SIMILARITY = 0.10
 
@@ -36,7 +36,7 @@ conn = mysql.connector.connect(
     host="localhost",
     user="root",
     password="",
-    port="3307",
+    port="3306",
     database="book_recommendation"
 )
 

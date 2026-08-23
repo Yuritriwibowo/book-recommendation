@@ -14,9 +14,12 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Auth\AdminLoginController;
+
 
 use App\Http\Controllers\ShopController;
 
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\UserDashboardController;
 use App\Http\Controllers\User\UserBookController;
 use App\Http\Controllers\User\UserTransactionController;
@@ -24,9 +27,33 @@ use App\Http\Controllers\User\PaymentController;
 use App\Http\Controllers\User\RatingController;
 use App\Http\Controllers\User\CartController;
 use App\Http\Controllers\User\RecommendationController;
+use App\Http\Controllers\Admin\CalculationController;
 
 use App\Http\Controllers\User\Auth\UserLoginController;
 use App\Http\Controllers\User\Auth\UserRegisterController;
+
+
+/*
+|--------------------------------------------------------------------------
+| PROFILE
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth')->group(function () {
+
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
+
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+        ->name('password.update');
+
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->name('profile.destroy');
+
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -40,14 +67,15 @@ Route::get('/', function () {
 
         if (Auth::user()->role == 'admin') {
 
-            return redirect('/admin/dashboard');
+            return redirect()->route('admin.dashboard');
         }
 
-        return redirect('/user/dashboard');
+        return redirect()->route('user.dashboard');
     }
 
-    return redirect('/books');
+    return app(App\Http\Controllers\ShopController::class)->index();
 });
+
 
 /*
 |--------------------------------------------------------------------------
@@ -55,10 +83,24 @@ Route::get('/', function () {
 |--------------------------------------------------------------------------
 */
 
+// ==========================
+// HOME
+// ==========================
+
+Route::get('/', [ShopController::class, 'index'])->name('home');
+
+// ==========================
+// BOOKS
+// ==========================
+
 Route::get(
     '/books',
     [ShopController::class, 'index']
 )->name('books.index');
+
+// ==========================
+// BOOK DETAIL
+// ==========================
 
 Route::get(
     '/books/{book}',
@@ -122,6 +164,46 @@ Route::prefix('user')
         )->name('logout');
     });
 
+
+/*
+|--------------------------------------------------------------------------
+| ADMIN AUTH
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+
+        /*
+        |--------------------------------------------------------------------------
+        | LOGIN
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get(
+            '/login',
+            [AdminLoginController::class, 'create']
+        )->name('login');
+
+        Route::post(
+            '/login',
+            [AdminLoginController::class, 'store']
+        )->name('login.store');
+
+        /*
+        |--------------------------------------------------------------------------
+        | LOGOUT
+        |--------------------------------------------------------------------------
+        */
+
+        Route::post(
+            '/logout',
+            [AdminLoginController::class, 'destroy']
+        )->name('logout');
+
+    });
+
 /*
 |--------------------------------------------------------------------------
 | ADMIN ROUTE
@@ -133,6 +215,25 @@ Route::middleware(['auth', 'admin'])
     ->name('admin.')
     ->group(function () {
 
+
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CALCULATION
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get(
+            '/calculation',
+            [CalculationController::class, 'index']
+        )->name('calculation');
+
+        Route::post(
+            '/calculation',
+            [CalculationController::class,'calculate']
+        )->name('calculation.calculate');
+
         /*
         |--------------------------------------------------------------------------
         | DASHBOARD
@@ -143,10 +244,28 @@ Route::middleware(['auth', 'admin'])
             '/dashboard',
             [DashboardController::class, 'index']
         )->name('dashboard');
+        
+        /*
+        |--------------------------------------------------------------------------
+        | EVALUATION
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get(
+            '/evaluation',
+            [DashboardController::class,'evaluation']
+        )->name('evaluation');
+
+        Route::post(
+            '/evaluation/generate',
+            [DashboardController::class,'generateEvaluation']
+        )->name('generateEvaluation');
+
         Route::get(
             '/export-evaluasi',
-            [DashboardController::class, 'exportEvaluasi']
+            [DashboardController::class,'exportEvaluasi']
         )->name('exportEvaluasi');
+
         /*
         |--------------------------------------------------------------------------
         | BOOK CRUD

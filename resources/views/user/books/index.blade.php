@@ -1,406 +1,686 @@
 @extends('layouts.user')
 
 @section('content')
-    <style>
-        body {
-            background: #f1f5f9;
-        }
 
-        .hero-section {
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            border-radius: 28px;
-            padding: 60px 50px;
-            color: white;
-            margin-bottom: 45px;
-            position: relative;
-            overflow: hidden;
-        }
+<style>
 
-        .hero-section::before {
-            content: '';
-            position: absolute;
-            width: 280px;
-            height: 280px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, .08);
-            top: -90px;
-            right: -90px;
-        }
+/*==================================================
+                    GLOBAL
+==================================================*/
 
-        .hero-section::after {
-            content: '';
-            position: absolute;
-            width: 220px;
-            height: 220px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, .05);
-            bottom: -90px;
-            left: -90px;
-        }
+body{
+    background:#f4f7fb;
+    font-family:'Poppins',sans-serif;
+}
 
-        .hero-title {
-            font-size: 3rem;
-            font-weight: 800;
-            line-height: 1.2;
-        }
+.books-page{
+    padding-bottom:60px;
+}
 
-        .hero-text {
-            font-size: 16px;
-            opacity: .9;
-            max-width: 600px;
-            line-height: 1.7;
-        }
+.container-fluid-custom{
+    width:95%;
+    max-width:1450px;
+    margin:auto;
+}
 
-        .search-box {
-            background: white;
-            border-radius: 18px;
-            padding: 14px 22px;
-            display: flex;
-            align-items: center;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, .12);
-        }
+/*==================================================
+                    HERO
+==================================================*/
 
-        .search-box input {
-            border: none;
-            outline: none;
-            width: 100%;
-            font-size: 15px;
-            background: transparent;
-        }
+.books-hero{
 
-        .search-box i {
-            color: #64748b;
-            font-size: 18px;
-        }
+    background:linear-gradient(135deg,#4F46E5,#7C3AED);
 
-        .section-title {
-            font-weight: 800;
-            font-size: 2rem;
-            color: #0f172a;
-        }
+    border-radius:28px;
 
-        .book-card {
-            border: none;
-            border-radius: 24px;
-            overflow: hidden;
-            background: white;
-            transition: .35s ease;
-            position: relative;
-        }
+    padding:55px 60px;
 
-        .book-card:hover {
-            transform: translateY(-10px) scale(1.02);
-            box-shadow: 0 25px 50px rgba(0, 0, 0, .15);
-        }
+    color:#fff;
 
-        .book-image {
-            height: 300px;
-            object-fit: cover;
-            width: 100%;
-            transition: .4s;
-        }
+    margin:25px 0 45px;
 
-        .book-card:hover .book-image {
-            transform: scale(1.06);
-        }
+    position:relative;
 
-        .empty-image {
-            height: 300px;
-            background: #e2e8f0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #64748b;
-            font-size: 14px;
-        }
+    overflow:hidden;
 
-        .book-badge {
-            position: absolute;
-            top: 16px;
-            left: 16px;
-            z-index: 2;
-            color: white;
-            padding: 7px 14px;
-            border-radius: 50px;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: .3px;
-        }
+}
 
-        .badge-best {
-            background: #4f46e5;
-        }
+.books-hero::before{
 
-        .badge-popular {
-            background: #16a34a;
-        }
+    content:"";
 
-        .badge-new {
-            background: #0f172a;
-        }
+    position:absolute;
 
-        .book-title {
-            font-size: 20px;
-            font-weight: 700;
-            color: #0f172a;
+    width:280px;
 
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
+    height:280px;
 
-            overflow: hidden;
+    right:-70px;
 
-            min-height: 60px;
-        }
+    top:-70px;
 
-        .book-author {
-            color: #64748b;
-            font-size: 14px;
-            margin-bottom: 15px;
-        }
+    border-radius:50%;
 
-        .book-price {
-            color: #4f46e5;
-            font-size: 28px;
-            font-weight: 800;
-        }
+    background:rgba(255,255,255,.08);
 
-        .rating-stars {
-            color: #f59e0b;
-            font-size: 14px;
-            margin-bottom: 10px;
-        }
+}
 
-        .btn-detail {
-            border: none;
-            border-radius: 14px;
-            padding: 12px;
-            font-weight: 700;
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            transition: .3s;
-            box-shadow: 0 10px 25px rgba(124, 58, 237, .25);
-        }
+.books-hero::after{
 
-        .btn-detail:hover {
-            transform: translateY(-2px);
-            opacity: .95;
-        }
+    content:"";
 
-        .pagination {
-            justify-content: center;
-        }
+    position:absolute;
 
-        .alert-custom {
-            background: white;
-            border: none;
-            border-radius: 18px;
-            padding: 30px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, .05);
-        }
+    width:180px;
 
-        @media(max-width:768px) {
+    height:180px;
 
-            .hero-section {
-                padding: 40px 25px;
-                text-align: center;
-            }
+    left:-60px;
 
-            .hero-title {
-                font-size: 2.2rem;
-            }
+    bottom:-60px;
 
-            .hero-text {
-                margin: auto;
-            }
+    border-radius:50%;
 
-            .book-image {
-                height: 250px;
-            }
+    background:rgba(255,255,255,.05);
 
-        }
-    </style>
+}
 
-    {{-- HERO --}}
-    <div class="hero-section">
+.hero-title{
 
-        <div class="row align-items-center">
+    font-size:48px;
 
-            <div class="col-lg-7">
+    font-weight:800;
 
-                <h1 class="hero-title mb-3">
-                    Discover Your Favorite Books 📚
-                </h1>
+    margin-bottom:15px;
 
-                <p class="hero-text mb-4">
-                    Find the best books, novels, educational references,
-                    and inspiring stories with a modern and comfortable shopping experience.
-                </p>
+    line-height:1.2;
 
-                <form action="{{ route('user.books.index') }}" method="GET">
+}
 
-                    <div class="search-box">
+.hero-desc{
 
-                        <i class="fas fa-search me-3"></i>
+    font-size:16px;
 
-                        <input type="text" name="search" value="{{ request('search') }}"
-                            placeholder="Search books, authors...">
+    line-height:1.8;
 
-                    </div>
+    color:rgba(255,255,255,.9);
 
-                </form>
+    max-width:620px;
+
+    margin-bottom:30px;
+
+}
+
+.hero-search{
+
+    max-width:620px;
+
+    position:relative;
+
+}
+
+.hero-search input{
+
+    width:100%;
+
+    border:none;
+
+    border-radius:50px;
+
+    padding:16px 22px 16px 55px;
+
+    font-size:15px;
+
+    outline:none;
+
+    box-shadow:0 10px 25px rgba(0,0,0,.12);
+
+}
+
+.hero-search i{
+
+    position:absolute;
+
+    left:22px;
+
+    top:18px;
+
+    color:#94A3B8;
+
+    font-size:18px;
+
+}
+
+/*==================================================
+                TOOLBAR
+==================================================*/
+
+.toolbar{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:35px;
+
+    gap:20px;
+
+}
+
+.toolbar-left h3{
+
+    font-size:32px;
+
+    font-weight:700;
+
+    color:#1E293B;
+
+    margin-bottom:6px;
+
+}
+
+.toolbar-left p{
+
+    color:#64748B;
+
+    margin:0;
+
+}
+
+.toolbar-right{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:15px;
+
+}
+
+.sort-select{
+
+    min-width:220px;
+
+    border-radius:14px;
+
+    border:1px solid #E2E8F0;
+
+    padding:12px 15px;
+
+    font-size:14px;
+
+    outline:none;
+
+}
+
+/*==================================================
+                BOOK GRID
+==================================================*/
+
+.book-grid{
+
+    margin-top:10px;
+
+}
+
+.book-card{
+
+    background:#fff;
+
+    border-radius:18px;
+
+    overflow:hidden;
+
+    box-shadow:0 10px 28px rgba(15,23,42,.08);
+
+    transition:.3s;
+
+    height:100%;
+
+}
+
+.book-card:hover{
+
+    transform:translateY(-8px);
+
+    box-shadow:0 20px 40px rgba(15,23,42,.12);
+
+}
+
+.book-cover{
+
+    width:100%;
+
+    height:250px;
+
+    object-fit:cover;
+
+    background:#f1f5f9;
+
+}
+
+.book-body{
+
+    padding:18px;
+
+}
+
+.book-badge{
+
+    display:inline-block;
+
+    background:#DBEAFE;
+
+    color:#2563EB;
+
+    font-size:11px;
+
+    font-weight:600;
+
+    padding:5px 12px;
+
+    border-radius:30px;
+
+    margin-bottom:12px;
+
+}
+
+.book-title{
+
+    font-size:17px;
+
+    font-weight:700;
+
+    color:#1E293B;
+
+    line-height:1.45;
+
+    height:48px;
+
+    overflow:hidden;
+
+}
+
+.book-author{
+
+    color:#64748B;
+
+    font-size:13px;
+
+    margin-top:8px;
+
+    height:20px;
+
+    overflow:hidden;
+
+}
+
+.book-rating{
+
+    margin-top:12px;
+
+    color:#F59E0B;
+
+    font-size:14px;
+
+}
+
+.book-price{
+
+    color:#2563EB;
+
+    font-size:24px;
+
+    font-weight:800;
+
+    margin-top:12px;
+
+}
+
+.book-btn{
+
+    width:100%;
+
+    margin-top:18px;
+
+    border-radius:30px;
+
+    font-weight:600;
+
+}
+
+/*==================================================
+                PAGINATION
+==================================================*/
+
+.pagination{
+
+    justify-content:center;
+
+    margin-top:50px;
+
+}
+
+.page-link{
+
+    border:none;
+
+    margin:0 4px;
+
+    border-radius:10px;
+
+    color:#2563EB;
+
+    padding:10px 16px;
+
+}
+
+.page-item.active .page-link{
+
+    background:#2563EB;
+
+    color:#fff;
+
+}
+
+/*==================================================
+                RESPONSIVE
+==================================================*/
+
+@media(max-width:992px){
+
+.books-hero{
+
+padding:35px;
+
+}
+
+.hero-title{
+
+font-size:36px;
+
+}
+
+.toolbar{
+
+flex-direction:column;
+
+align-items:flex-start;
+
+}
+
+.toolbar-right{
+
+width:100%;
+
+}
+
+.sort-select{
+
+width:100%;
+
+}
+
+}
+
+</style>
+
+<div class="books-page">
+
+<div class="container-fluid-custom">
+
+<!-- =====================================================
+                        HERO
+====================================================== -->
+
+<div class="books-hero">
+
+    <h1 class="hero-title">
+
+        Temukan Buku yang Anda Sukai
+
+    </h1>
+
+    <p class="hero-desc">
+
+        Dapatkan rekomendasi buku berdasarkan preferensi Anda, lihat buku dengan rating 
+        tertinggi, dan jelajahi koleksi terbaru di Book Store.
+
+    </p>
+
+    <form action="{{ route('user.books.index') }}"
+          method="GET"
+          class="hero-search">
+
+        <i class="fa-solid fa-magnifying-glass"></i>
+
+        <input
+            type="text"
+            name="search"
+            value="{{ request('search') }}"
+            placeholder="Search by title or author...">
+
+    </form>
+
+</div>
+
+<!-- =====================================================
+                    TOOLBAR
+====================================================== -->
+
+<div class="toolbar">
+
+    <div class="toolbar-left">
+
+        <h3>
+
+            Daftar Buku
+
+        </h3>
+
+        <p>
+
+            Menampilkan
+            <strong>{{ $books->firstItem() ?? 0 }}</strong>
+            -
+            <strong>{{ $books->lastItem() ?? 0 }}</strong>
+
+            Dari
+
+            <strong>{{ $books->total() }}</strong>
+
+            Buku
+
+        </p>
+
+    </div>
+
+    <div class="toolbar-right">
+
+        <form action="{{ route('user.books.index') }}"
+              method="GET"
+              class="d-flex align-items-center gap-3">
+
+            {{-- mempertahankan pencarian saat sort --}}
+
+            <input
+                type="hidden"
+                name="search"
+                value="{{ request('search') }}">
+
+            <select
+                class="sort-select"
+                name="sort"
+                onchange="this.form.submit()">
+
+                <option value="latest"
+                    {{ request('sort')=='latest'?'selected':'' }}>
+                    Terbaru
+                </option>
+
+                <option value="rating"
+                    {{ request('sort')=='rating'?'selected':'' }}>
+                    Rating Tertinggi
+                </option>
+
+                <option value="price_low"
+                    {{ request('sort')=='price_low'?'selected':'' }}>
+                    Harga : Termurah → Termahal
+                </option>
+
+                <option value="price_high"
+                    {{ request('sort')=='price_high'?'selected':'' }}>
+                    Harga : Termahal → Termurah
+                </option>
+
+                <option value="title"
+                    {{ request('sort')=='title'?'selected':'' }}>
+                    A - Z
+                </option>
+
+            </select>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- =====================================================
+                    BOOK GRID
+====================================================== -->
+
+<div class="row g-4 book-grid">
+
+@forelse($books as $book)
+
+<div class="col-xl-3 col-lg-3 col-md-4 col-sm-6">
+
+    <div class="book-card">
+
+        <img
+            src="{{ $book->image }}"
+            class="book-cover"
+            alt="{{ $book->title }}"
+            onerror="this.onerror=null;this.src='{{ asset('images/no-cover.png') }}';">
+
+        <div class="book-body">
+
+            <span class="book-badge">
+
+                Book Collection
+
+            </span>
+
+            <div class="book-title">
+
+                {{ \Illuminate\Support\Str::limit($book->title,60) }}
 
             </div>
 
-            <div class="col-lg-5 d-none d-lg-block text-center">
+            <div class="book-author">
 
-                <img src="https://cdn-icons-png.flaticon.com/512/2232/2232688.png" class="img-fluid"
-                    style="max-height:280px;">
+                <i class="fa-solid fa-user-pen me-1"></i>
+
+                {{ $book->author }}
 
             </div>
+
+            <div class="book-rating">
+
+                <i class="fa-solid fa-star text-warning"></i>
+
+                <strong>
+
+                    {{ number_format($book->ratings_avg_rating ?? 0,1) }}
+
+                </strong>
+
+                <span class="text-muted">
+
+                    ({{ $book->ratings_count ?? 0 }} ratings)
+
+                </span>
+
+            </div>
+
+            <div class="book-price">
+
+                Rp {{ number_format($book->price,0,',','.') }}
+
+            </div>
+
+            <a href="{{ route('user.books.show',$book->id) }}"
+               class="btn btn-primary book-btn">
+
+                <i class="fa-solid fa-book-open me-2"></i>
+
+                View Details
+
+            </a>
 
         </div>
 
     </div>
 
-    {{-- HEADER --}}
-    <div class="d-flex justify-content-between align-items-center mb-4">
+</div>
 
-        <div>
+@empty
 
-            <h2 class="section-title mb-1">
-                Popular Books
-            </h2>
+<div class="col-12">
 
-            <p class="text-muted mb-0">
-                Explore the latest and best-selling books
-            </p>
+    <div class="alert alert-light border rounded-4 text-center py-5">
 
-        </div>
+        <h4 class="fw-bold mb-3">
 
-    </div>
+            No Books Found
 
-    {{-- BOOK LIST --}}
-    <div class="row">
+        </h4>
 
-        @forelse($books as $book)
-            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+        <p class="text-muted mb-0">
 
-                <div class="card book-card h-100">
+            No books match your search.
 
-                    {{-- BADGE --}}
-                    @php
-
-                        $badge = 'new';
-
-                        if ($book->ratings_count >= 10) {
-                            $badge = 'best';
-                        } elseif ($book->ratings_count >= 5) {
-                            $badge = 'popular';
-                        }
-
-                    @endphp
-
-                    @if ($badge == 'best')
-                        <div class="book-badge badge-best">
-                            🔥 Best Seller
-                        </div>
-                    @elseif($badge == 'popular')
-                        <div class="book-badge badge-popular">
-                            ⭐ Popular
-                        </div>
-                    @else
-                        <div class="book-badge badge-new">
-                            🆕 New
-                        </div>
-                    @endif
-
-                    {{-- IMAGE --}}
-                    @if ($book->image)
-                        <img src="{{ $book->image }}" class="book-image"
-                            onerror="this.src='https://via.placeholder.com/300x400?text=No+Image'">
-                    @else
-                        <div class="empty-image">
-                            No Image Available
-                        </div>
-                    @endif
-
-                    <div class="card-body d-flex flex-column">
-
-                        <h5 class="book-title">
-                            {{ $book->title }}
-                        </h5>
-
-                        <div class="book-author">
-                            By {{ $book->author }}
-                        </div>
-
-                        <div class="rating-stars">
-
-                            @php
-
-                                $rating10 = $book->ratings_avg_rating ?? 0;
-
-                                $rating5 = round($rating10 / 2);
-
-                            @endphp
-
-                            @for ($i = 1; $i <= 5; $i++)
-                                @if ($i <= $rating5)
-                                    ⭐
-                                @else
-                                    ☆
-                                @endif
-                            @endfor
-
-                        </div>
-
-                        <div class="mt-auto">
-
-                            <div class="book-price mb-3">
-                                Rp {{ number_format($book->price) }}
-                            </div>
-
-                            <a href="{{ route('user.books.show', $book->id) }}" class="btn btn-primary btn-detail w-100">
-
-                                <i class="fas fa-book-open me-2"></i>
-
-                                View Details
-
-                            </a>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        @empty
-
-            <div class="col-12">
-
-                <div class="alert alert-custom">
-
-                    <h4 class="fw-bold mb-2">
-                        No Books Found
-                    </h4>
-
-                    <p class="text-muted mb-0">
-                        Try searching with another keyword.
-                    </p>
-
-                </div>
-
-            </div>
-        @endforelse
+        </p>
 
     </div>
 
-    {{-- PAGINATION --}}
-    <div class="mt-5">
+</div>
 
-        {{ $books->links() }}
+@endforelse
 
-    </div>
+</div>
+
+<!-- ==========================================
+                PAGINATION
+=========================================== -->
+
+@if($books->hasPages())
+
+<div class="d-flex justify-content-center mt-5">
+
+    {{ $books->appends(request()->query())->links() }}
+
+</div>
+
+@endif
+
+</div>
+
+</div>
+
+<!-- ==========================================
+                FOOTER
+=========================================== -->
+
+
+
+</div>
+
+</div>
+
 @endsection
+
+

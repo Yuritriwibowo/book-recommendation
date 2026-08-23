@@ -1,363 +1,509 @@
 @extends('layouts.user')
 
 @section('content')
-    @if (session('success'))
-        <div class="alert alert-success border-0 shadow-sm">
 
-            <h5 class="fw-bold">
-                🎉 Thank You!
-            </h5>
+<div class="container py-5">
 
-            <p class="mb-0">
-                Your rating has been saved successfully.
-                Here are your personalized book recommendations.
-            </p>
 
-        </div>
-    @endif
+    {{-- ==========================================
+        TOP RECOMMENDED BOOKS
+    =========================================== --}}
 
-    <div class="container py-4">
+<section class="mb-5">
 
-        {{-- HEADER --}}
-        <div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
 
-            <h2 class="fw-bold">
-                Recommended Books
+        <div>
+
+            <h2 class="section-title mt-2">
+
+                Top 10 Recommended Books
+
             </h2>
 
-            <p class="text-muted">
-                Personalized recommendation using
-                Collaborative Filtering + KNN
+            <p class="section-subtitle">
+
+                Personalized recommendations generated using
+                User-Based Collaborative Filtering and
+                K-Nearest Neighbor.
+
             </p>
 
         </div>
 
-        {{-- RECOMMENDATION --}}
-        <div class="row">
+        <div>
 
-            @forelse($books as $book)
-                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+            <span class="recommendation-count">
 
-                    <div class="card h-100 recommendation-card border-0 shadow-sm">
+                {{ count($books) }} Books
 
-                        <div class="position-relative">
+            </span>
 
-                            <img src="{{ $book['image'] }}" class="card-img-top"
-                                style="
-                            height:320px;
-                            object-fit:cover;
-                        ">
+        </div>
 
-                            <span class="badge bg-primary position-absolute end-0 top-0 m-2">
+    </div>
 
-                                Recommended
+    <div class="row g-4">
+
+        @forelse($books as $book)
+
+            <div class="col-lg-3 col-md-4 col-sm-6">
+
+    <div class="recommend-card h-100">
+
+        {{-- Ranking --}}
+        <div class="recommend-rank">
+
+            #{{ $loop->iteration }}
+
+        </div>
+
+        {{-- Cover --}}
+        <a href="{{ route('user.books.show', $book['id']) }}">
+
+            <img src="{{ $book['image'] }}"
+                 class="recommend-image"
+                 alt="{{ $book['title'] }}">
+
+        </a>
+
+        {{-- Body --}}
+        <div class="recommend-body">
+
+            <span class="recommend-badge">
+
+                Recommended
+
+            </span>
+
+            <h5 class="recommend-title">
+
+                {{ Str::limit($book['title'],40) }}
+
+            </h5>
+
+            <p class="recommend-author">
+
+                {{ $book['author'] }}
+
+            </p>
+
+            
+
+            <div class="recommend-price">
+
+                Rp {{ number_format($book['price'],0,',','.') }}
+
+            </div>
+
+            <a href="{{ route('user.books.show',$book['id']) }}"
+               class="btn-view">
+
+                View Detail
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+        @empty
+
+            <div class="col-12">
+
+                <div class="alert alert-info border-0 rounded-4 shadow-sm">
+
+                    <h5 class="fw-bold mb-2">
+
+                        No Recommendation Available
+
+                    </h5>
+
+                    <p class="mb-0">
+
+                        The system could not generate personalized
+                        recommendations based on the current ratings.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        @endforelse
+
+    </div>
+
+</section>
+
+{{-- ==========================================
+        RECOMMENDATION CALCULATION
+=========================================== --}}
+
+<section class="mb-5">
+
+    <div class="calculation-card">
+
+        <div class="d-flex align-items-center mb-4">
+
+            <div class="ms-3">
+
+                <h2 class="section-title mb-1">
+
+                    Recommendation Calculation
+
+                </h2>
+
+                <p class="section-subtitle mb-0">
+
+                    Detailed recommendation process using
+                    User-Based Collaborative Filtering + KNN.
+
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="accordion" id="recommendationAccordion">
+
+            {{-- STEP 1 --}}
+            <div class="accordion-item">
+
+                <h2 class="accordion-header">
+
+                    <button
+                        class="accordion-button"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#neighborCollapse">
+
+                        Step 1 - K Nearest Neighbor
+
+                    </button>
+
+                </h2>
+
+                <div
+                    id="neighborCollapse"
+                    class="accordion-collapse collapse show"
+                    data-bs-parent="#recommendationAccordion">
+
+                    <div class="accordion-body">
+
+                        <div class="table-responsive">
+
+    <table class="table table-hover align-middle">
+
+        <thead class="table-primary">
+
+            <tr>
+
+                <th>User ID</th>
+
+                <th>Similarity</th>
+
+                <th>Common Books</th>
+
+                <th>Status</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            @forelse($neighbors as $neighbor)
+
+                <tr>
+
+                    <td>
+
+                        {{ $neighbor['user_id'] }}
+
+                    </td>
+
+                    <td>
+
+                        {{ number_format($neighbor['similarity'],6) }}
+
+                    </td>
+
+                    <td>
+
+                        {{ $neighbor['common_books'] }}
+
+                    </td>
+
+                    <td>
+
+                        @if($neighbor['passed'])
+
+                            <span class="badge bg-success">
+
+                                Accepted
 
                             </span>
 
-                        </div>
+                        @else
 
-                        <div class="card-body d-flex flex-column">
+                            <span class="badge bg-danger">
 
-                            <h6 class="fw-bold" style="min-height:50px;">
+                                Rejected
 
-                                {{ $book['title'] }}
+                            </span>
 
-                            </h6>
+                        @endif
 
-                            <small class="text-muted mb-2">
+                    </td>
 
-                                {{ $book['author'] }}
-
-                            </small>
-
-                            <div class="mb-3">
-
-                                <span class="badge bg-warning text-dark">
-
-                                    Recommendation Score :
-                                    {{ $book['score'] }}
-
-                                </span>
-
-                            </div>
-
-                            <div class="mt-auto">
-
-                                <span class="badge bg-success fs-6">
-
-                                    Rp
-                                    {{ number_format($book['price'], 0, ',', '.') }}
-
-                                </span>
-
-                            </div>
-
-                        </div>
-
-                        <div class="card-footer border-0 bg-white">
-
-                            <a href="{{ route('user.books.show', $book['id']) }}" class="btn btn-primary w-100">
-
-                                View Detail
-
-                            </a>
-
-                        </div>
-
-                    </div>
-
-                </div>
+                </tr>
 
             @empty
 
-                <div class="col-12">
+                <tr>
 
-                    <div class="alert alert-info">
+                    <td colspan="4" class="text-center">
 
-                        No recommendation available.
+                        No neighbor found.
+
+                    </td>
+
+                </tr>
+
+            @endforelse
+
+        </tbody>
+
+    </table>
+
+</div>
 
                     </div>
 
                 </div>
-            @endforelse
-
-        </div>
-
-        {{-- ===================================================== --}}
-        {{-- DETAIL PERHITUNGAN --}}
-        {{-- ===================================================== --}}
-
-        <hr class="my-5">
-
-        <h3 class="fw-bold mb-4">
-
-            Recommendation Calculation
-
-        </h3>
-
-        {{-- ====================================== --}}
-        {{-- K NEIGHBOR --}}
-        {{-- ====================================== --}}
-
-        <div class="card mb-4 shadow-sm">
-
-            <div class="card-header bg-primary text-white">
-
-                K Nearest Neighbor
 
             </div>
 
-            <div class="card-body table-responsive">
+            {{-- STEP 2 --}}
+            <div class="accordion-item">
 
-                <table class="table-bordered table">
+                <h2 class="accordion-header">
 
-                    <thead>
+                    <button
+                        class="accordion-button collapsed"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#contributionCollapse">
 
-                        <tr>
+                        Step 2 - Neighbor Contribution
 
-                            <th>Neighbor User</th>
+                    </button>
 
-                            <th>Similarity</th>
+                </h2>
 
-                        </tr>
+                <div
+                    id="contributionCollapse"
+                    class="accordion-collapse collapse"
+                    data-bs-parent="#recommendationAccordion">
 
-                    </thead>
+                    <div class="accordion-body">
 
-                    <tbody>
+                        <div class="table-responsive">
 
-                        @forelse($neighbors as $row)
-                            <tr>
+<table class="table table-striped align-middle">
 
-                                <td>
+<thead class="table-primary">
 
-                                    {{ $row['user_id'] }}
+<tr>
 
-                                </td>
+<th>Neighbor</th>
 
-                                <td>
+<th>Book ID</th>
 
-                                    {{ number_format($row['similarity'], 6) }}
+<th>Similarity</th>
 
-                                </td>
+<th>Rating</th>
 
-                            </tr>
+<th>Mean</th>
 
-                        @empty
+<th>Normalized</th>
 
-                            <tr>
+<th>Contribution</th>
 
-                                <td colspan="2">
+</tr>
 
-                                    No Neighbor Found
+</thead>
 
-                                </td>
+<tbody>
 
-                            </tr>
-                        @endforelse
+@forelse($contributions as $row)
 
-                    </tbody>
+<tr>
 
-                </table>
+<td>{{ $row['neighbor'] }}</td>
 
-            </div>
+<td>{{ $row['book_id'] }}</td>
 
-        </div>
+<td>{{ number_format($row['similarity'],6) }}</td>
 
-        {{-- ====================================== --}}
-        {{-- CONTRIBUTION --}}
-        {{-- ====================================== --}}
+<td>{{ $row['rating'] }}</td>
 
-        <div class="card mb-4 shadow-sm">
+<td>{{ number_format($row['mean'],2) }}</td>
 
-            <div class="card-header bg-success text-white">
+<td>{{ number_format($row['normalized'],2) }}</td>
 
-                Neighbor Contribution
+<td>
 
-            </div>
+<strong>
 
-            <div class="card-body table-responsive">
+{{ number_format($row['contribution'],4) }}
 
-                <table class="table-bordered table">
+</strong>
 
-                    <thead>
+</td>
 
-                        <tr>
+</tr>
 
-                            <th>Neighbor</th>
+@empty
 
-                            <th>Book ID</th>
+<tr>
 
-                            <th>Similarity</th>
+<td colspan="7" class="text-center">
 
-                            <th>Rating</th>
+No contribution data.
 
-                            <th>Mean</th>
+</td>
 
-                            <th>Normalized</th>
+</tr>
 
-                            <th>Contribution</th>
+@endforelse
 
-                        </tr>
+</tbody>
 
-                    </thead>
+</table>
 
-                    <tbody>
+</div>
 
-                        @forelse($contributions as $row)
-                            <tr>
+                    </div>
 
-                                <td>{{ $row['neighbor'] }}</td>
-
-                                <td>{{ $row['book_id'] }}</td>
-
-                                <td>{{ $row['similarity'] }}</td>
-
-                                <td>{{ $row['rating'] }}</td>
-
-                                <td>{{ $row['mean'] }}</td>
-
-                                <td>{{ $row['normalized'] }}</td>
-
-                                <td>{{ $row['contribution'] }}</td>
-
-                            </tr>
-
-                        @empty
-
-                            <tr>
-
-                                <td colspan="7">
-
-                                    No Contribution Data
-
-                                </td>
-
-                            </tr>
-                        @endforelse
-
-                    </tbody>
-
-                </table>
+                </div>
 
             </div>
 
-        </div>
+            {{-- STEP 3 --}}
+            <div class="accordion-item">
 
-        {{-- ====================================== --}}
-        {{-- PREDICTION --}}
-        {{-- ====================================== --}}
+                <h2 class="accordion-header">
 
-        <div class="card mb-4 shadow-sm">
+                    <button
+                        class="accordion-button collapsed"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#predictionCollapse">
 
-            <div class="card-header bg-warning">
+                        Step 3 - Rating Prediction
 
-                Prediction Formula
+                    </button>
 
-            </div>
+                </h2>
 
-            <div class="card-body table-responsive">
+                <div
+                    id="predictionCollapse"
+                    class="accordion-collapse collapse"
+                    data-bs-parent="#recommendationAccordion">
 
-                <table class="table-bordered table">
+                    <div class="accordion-body">
 
-                    <thead>
+                        <div class="table-responsive">
 
-                        <tr>
+<table class="table table-bordered align-middle">
 
-                            <th>Book ID</th>
+<thead class="table-primary">
 
-                            <th>Score Sum</th>
+<tr>
 
-                            <th>Similarity Sum</th>
+<th>Book ID</th>
 
-                            <th>Weighted Average</th>
+<th>Score Sum</th>
 
-                            <th>Predicted Rating</th>
+<th>Similarity Sum</th>
 
-                        </tr>
+<th>Weighted Average</th>
 
-                    </thead>
+<th>Predicted Rating</th>
 
-                    <tbody>
+</tr>
 
-                        @forelse($predictions as $row)
-                            <tr>
+</thead>
 
-                                <td>{{ $row['book_id'] }}</td>
+<tbody>
 
-                                <td>{{ $row['score_sum'] }}</td>
+@forelse($predictions as $prediction)
 
-                                <td>{{ $row['similarity_sum'] }}</td>
+<tr>
 
-                                <td>{{ $row['weighted_average'] }}</td>
+<td>
 
-                                <td>
+{{ $prediction['book_id'] }}
 
-                                    <span class="badge bg-success">
+</td>
 
-                                        {{ $row['predicted_rating'] }}
+<td>
 
-                                    </span>
+{{ number_format($prediction['score_sum'],4) }}
 
-                                </td>
+</td>
 
-                            </tr>
+<td>
 
-                        @empty
+{{ number_format($prediction['similarity_sum'],4) }}
 
-                            <tr>
+</td>
 
-                                <td colspan="5">
+<td>
 
-                                    No Prediction Data
+{{ number_format($prediction['weighted_average'],4) }}
 
-                                </td>
+</td>
 
-                            </tr>
-                        @endforelse
+<td>
 
-                    </tbody>
+<span class="badge bg-primary fs-6">
 
-                </table>
+{{ number_format($prediction['predicted_rating'],2) }}
+
+</span>
+
+</td>
+
+</tr>
+
+@empty
+
+<tr>
+
+<td colspan="5" class="text-center">
+
+No prediction generated.
+
+</td>
+
+</tr>
+
+@endforelse
+
+</tbody>
+
+</table>
+
+</div>
+
+                    </div>
+
+                </div>
 
             </div>
 
@@ -365,21 +511,517 @@
 
     </div>
 
-    <style>
-        .recommendation-card {
-            transition: .3s;
-        }
+</section>
 
-        .recommendation-card:hover {
-            transform: translateY(-5px);
-        }
 
-        .card {
-            border-radius: 15px;
-        }
 
-        .table th {
-            white-space: nowrap;
-        }
-    </style>
+</div>
+
 @endsection
+
+
+@push('styles')
+
+<style>
+
+.table{
+
+    margin-bottom:0;
+
+}
+
+.table thead th{
+
+    background:#2563EB !important;
+
+    color:white;
+
+    border:none;
+
+    text-align:center;
+
+    vertical-align:middle;
+
+}
+
+.table tbody td{
+
+    vertical-align:middle;
+
+}
+
+.table-hover tbody tr:hover{
+
+    background:#F8FAFC;
+
+}
+
+.table-responsive{
+
+    border-radius:16px;
+
+    overflow:hidden;
+
+}
+
+/*==================================
+    CALCULATION
+==================================*/
+
+.calculation-card{
+
+    background:#fff;
+
+    border-radius:24px;
+
+    padding:35px;
+
+    box-shadow:0 10px 30px rgba(15,23,42,.06);
+
+    border:1px solid #E2E8F0;
+
+}
+
+.calc-icon{
+
+    width:60px;
+
+    height:60px;
+
+    border-radius:18px;
+
+    background:#2563EB;
+
+    color:white;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    font-size:28px;
+
+}
+
+.accordion-item{
+
+    border:none;
+
+    margin-bottom:18px;
+
+    border-radius:18px !important;
+
+    overflow:hidden;
+
+    box-shadow:0 8px 20px rgba(15,23,42,.05);
+
+}
+
+.accordion-button{
+
+    background:#F8FAFC;
+
+    font-weight:700;
+
+    color:#1E293B;
+
+    padding:20px;
+
+}
+
+.accordion-button:not(.collapsed){
+
+    background:#2563EB;
+
+    color:white;
+
+}
+
+.accordion-button:focus{
+
+    box-shadow:none;
+
+}
+
+.accordion-body{
+
+    background:white;
+
+    padding:25px;
+
+}
+
+/*==========================================
+        RECOMMENDATION CARD
+==========================================*/
+
+.recommend-card{
+
+    background:#fff;
+
+    border-radius:22px;
+
+    overflow:hidden;
+
+    transition:.30s;
+
+    border:1px solid #E2E8F0;
+
+    box-shadow:0 10px 30px rgba(15,23,42,.06);
+
+    position:relative;
+
+}
+
+.recommend-card:hover{
+
+    transform:translateY(-8px);
+
+    box-shadow:0 18px 40px rgba(15,23,42,.12);
+
+}
+
+.recommend-rank{
+
+    position:absolute;
+
+    top:15px;
+
+    left:15px;
+
+    background:#2563EB;
+
+    color:white;
+
+    padding:6px 14px;
+
+    border-radius:30px;
+
+    font-size:.80rem;
+
+    font-weight:700;
+
+    z-index:5;
+
+}
+
+.recommend-image{
+
+    width:100%;
+
+    height:320px;
+
+    object-fit:cover;
+
+}
+
+.recommend-body{
+
+    padding:22px;
+
+}
+
+.recommend-badge{
+
+    display:inline-block;
+
+    background:#DBEAFE;
+
+    color:#2563EB;
+
+    padding:6px 14px;
+
+    border-radius:30px;
+
+    font-size:.75rem;
+
+    font-weight:700;
+
+    margin-bottom:15px;
+
+}
+
+.recommend-title{
+
+    font-weight:700;
+
+    color:#1E293B;
+
+    min-height:55px;
+
+}
+
+.recommend-author{
+
+    color:#64748B;
+
+    font-size:.92rem;
+
+    margin-bottom:18px;
+
+}
+
+.recommend-score{
+
+    background:#F8FAFC;
+
+    border-radius:15px;
+
+    padding:15px;
+
+    text-align:center;
+
+    margin-bottom:18px;
+
+}
+
+.recommend-score small{
+
+    color:#64748B;
+
+}
+
+.recommend-score h4{
+
+    margin-top:8px;
+
+    font-weight:800;
+
+    color:#2563EB;
+
+}
+
+.recommend-price{
+
+    font-size:1.15rem;
+
+    font-weight:800;
+
+    color:#0F172A;
+
+    margin-bottom:20px;
+
+}
+
+.btn-view{
+
+    width:100%;
+
+    display:block;
+
+    text-align:center;
+
+    background:linear-gradient(135deg,#2563EB,#3B82F6);
+
+    color:white;
+
+    padding:12px;
+
+    border-radius:14px;
+
+    text-decoration:none;
+
+    font-weight:700;
+
+    transition:.25s;
+
+}
+
+.btn-view:hover{
+
+    color:white;
+
+    transform:translateY(-2px);
+
+}
+
+.section-badge{
+
+    display:inline-block;
+
+    padding:8px 18px;
+
+    border-radius:30px;
+
+    background:#dbeafe;
+
+    color:#2563eb;
+
+    font-size:.80rem;
+
+    font-weight:700;
+
+}
+
+.section-title{
+
+    font-size:2.2rem;
+
+    font-weight:800;
+
+    color:#1e293b;
+
+}
+
+.section-subtitle{
+
+    color:#64748b;
+
+    font-size:1rem;
+
+    margin-bottom:0;
+
+}
+
+.recommendation-count{
+
+    background:#2563eb;
+
+    color:white;
+
+    padding:12px 24px;
+
+    border-radius:40px;
+
+    font-weight:700;
+
+    box-shadow:0 10px 25px rgba(37,99,235,.25);
+
+}
+
+body{
+
+    background:#f8fafc;
+
+}
+
+.recommendation-hero{
+
+    margin-bottom:60px;
+
+}
+
+.hero-card{
+
+    background:linear-gradient(135deg,#2563eb,#3b82f6);
+
+    color:white;
+
+    border-radius:30px;
+
+    padding:60px;
+
+    overflow:hidden;
+
+    position:relative;
+
+    box-shadow:0 20px 45px rgba(37,99,235,.25);
+
+}
+
+.hero-card::before{
+
+    content:"";
+
+    position:absolute;
+
+    width:260px;
+
+    height:260px;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,.08);
+
+    right:-80px;
+
+    top:-80px;
+
+}
+
+.hero-card::after{
+
+    content:"";
+
+    position:absolute;
+
+    width:180px;
+
+    height:180px;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,.08);
+
+    left:-60px;
+
+    bottom:-60px;
+
+}
+
+.hero-badge{
+
+    display:inline-block;
+
+    background:white;
+
+    color:#2563eb;
+
+    padding:8px 18px;
+
+    border-radius:40px;
+
+    font-weight:700;
+
+    font-size:.85rem;
+
+}
+
+.hero-title{
+
+    font-size:3rem;
+
+    font-weight:800;
+
+    line-height:1.2;
+
+}
+
+.hero-text{
+
+    margin-top:20px;
+
+    line-height:1.8;
+
+    font-size:1.05rem;
+
+    opacity:.95;
+
+}
+
+.hero-circle{
+
+    width:220px;
+
+    height:220px;
+
+    margin:auto;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,.15);
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    font-size:90px;
+
+}
+
+</style>
+
+@endpush

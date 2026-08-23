@@ -1,121 +1,707 @@
 @extends('layouts.user')
 
 @section('content')
-    <div class="container py-5">
 
-        <div class="row justify-content-center">
+<div class="container py-5">
 
-            <div class="col-md-10">
+    {{-- =====================================
+        BOOKS TO RATE
+    ====================================== --}}
 
-                <div class="card border-0 shadow">
+<section class="mb-5">
 
-                    <div class="card-body p-5">
+    <form action="{{ route('user.rating.submit') }}" method="POST">
 
-                        <h2 class="fw-bold mb-4">
+        @csrf
 
-                            Give Rating
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
 
-                        </h2>
+            <div>
 
-                        <form action="{{ route('user.rating.submit') }}" method="POST">
+                <h2 class="section-title mt-2">
 
-                            @csrf
+                    Books Waiting for Your Rating
 
-                            @foreach ($transaction->details as $detail)
-                                <div class="row align-items-center mb-5">
+                </h2>
 
-                                    {{-- IMAGE --}}
-                                    <div class="col-md-3">
+                <p class="section-subtitle">
 
-                                        <img src="{{ $detail->book->image }}" class="img-fluid rounded shadow-sm"
-                                            style="
-                                            height:250px;
-                                            width:100%;
-                                            object-fit:cover;
-                                        ">
+                    Please rate every book you have purchased. Your ratings
+                    will improve the quality of future recommendations.
 
-                                    </div>
+                </p>
 
-                                    {{-- BOOK INFO --}}
-                                    <div class="col-md-6">
+            </div>
 
-                                        <h4 class="fw-bold">
+            <div>
 
-                                            {{ $detail->book->title }}
+                <span class="book-count">
 
-                                        </h4>
+                    {{ count($transaction->details) }} Books
 
-                                        <p class="text-muted">
+                </span>
 
-                                            {{ $detail->book->author }}
+            </div>
 
-                                        </p>
+        </div>
 
-                                        <div class="mb-3">
+        <div class="row g-4 justify-content-center">
 
-                                            <span class="badge bg-primary">
+            @forelse($transaction->details as $detail)
 
-                                                Rp {{ number_format($detail->book->price, 0, ',', '.') }}
+                <div class="col-xl-3 col-lg-4 col-md-5 col-sm-8">
 
-                                            </span>
+    <div class="rating-card h-100">
 
-                                        </div>
+        {{-- Cover --}}
+        <div class="rating-image-wrapper">
 
-                                    </div>
+            <img src="{{ $detail->book->image }}"
+                 alt="{{ $detail->book->title }}"
+                 class="rating-image">
 
-                                    {{-- RATING --}}
-                                    <div class="col-md-3">
+            <span class="rating-price">
 
-                                        <label class="form-label fw-bold">
+                Rp {{ number_format($detail->book->price,0,',','.') }}
 
-                                            Rating Buku
+            </span>
 
-                                        </label>
+        </div>
 
-                                        <select name="ratings[{{ $detail->book->id }}]" class="form-select" required>
+        {{-- Body --}}
+        <div class="rating-body">
 
-                                            <option value="">
+            <span class="book-badge">
 
-                                                Pilih Rating
+                Purchased Book
 
-                                            </option>
+            </span>
 
-                                            @for ($i = 1; $i <= 10; $i++)
-                                                <option value="{{ $i }}">
+            <h5 class="book-title mt-3">
 
-                                                    {{ $i }}/10
+                {{ Str::limit($detail->book->title,45) }}
 
-                                                </option>
-                                            @endfor
+            </h5>
 
-                                        </select>
+            <p class="book-author">
 
-                                    </div>
+                {{ $detail->book->author }}
 
-                                </div>
+            </p>
 
-                                <hr>
-                            @endforeach
+            <div class="rating-select">
 
-                            <div class="mt-4 text-end">
+                <label class="form-label fw-semibold mb-2">
 
-                                <button type="submit" class="btn btn-primary px-5">
+                    Give Your Rating
 
-                                    Submit Rating
+                </label>
 
-                                </button>
+                <select
+                    name="ratings[{{ $detail->book->id }}]"
+                    class="form-select"
+                    required>
 
-                            </div>
+                    <option value="">
 
-                        </form>
+                        ⭐ Select Rating
 
-                    </div>
+                    </option>
 
-                </div>
+                    @for($i=10;$i>=1;$i--)
+
+                        <option value="{{ $i }}">
+
+                            ⭐ {{ $i }}/10
+
+                        </option>
+
+                    @endfor
+
+                </select>
 
             </div>
 
         </div>
 
     </div>
-@endsection
+
+</div>
+
+            @empty
+
+                <div class="col-12">
+
+                    <div class="alert alert-warning border-0 rounded-4 shadow-sm">
+
+                        <h5 class="fw-bold mb-2">
+
+                            No Books Available
+
+                        </h5>
+
+                        <p class="mb-0">
+
+                            There are no books available to rate.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            @endforelse
+
+                </div>
+
+        {{-- =====================================
+                SUBMIT SECTION
+        ====================================== --}}
+
+        </div>
+
+        <div class="text-center mt-5">
+
+            <button
+                type="submit"
+                class="btn-submit-rating">
+
+                <i class="fas fa-star me-2"></i>
+
+                Submit Rating
+
+            </button>
+
+        </div>
+
+        </form>
+
+        </section>
+
+        </div>
+
+        @endsection
+
+    </form>
+
+</section>
+
+
+
+        
+
+@push('styles')
+
+<style>
+
+/*==========================================
+        SUBMIT SECTION
+==========================================*/
+
+.submit-section{
+
+    margin-top:60px;
+
+}
+
+.submit-card{
+
+    background:linear-gradient(135deg,#2563EB,#3B82F6);
+
+    border-radius:24px;
+
+    padding:28px 35px;
+
+    color:#fff;
+
+    box-shadow:0 20px 45px rgba(37,99,235,.20);
+
+}
+
+.submit-title{
+
+    font-size:1.8rem;
+
+    font-weight:800;
+
+    margin-bottom:10px;
+
+}
+
+.submit-text{
+
+    opacity:.95;
+
+    line-height:1.8;
+
+}
+
+.btn-submit-rating{
+
+    background:linear-gradient(135deg,#2563EB,#3B82F6);
+
+    color:white;
+
+    border:none;
+
+    border-radius:50px;
+
+    padding:14px 40px;
+
+    font-weight:700;
+
+    font-size:1rem;
+
+    box-shadow:0 12px 30px rgba(37,99,235,.25);
+
+    transition:.3s;
+
+}
+
+.btn-submit-rating:hover{
+
+    transform:translateY(-3px);
+
+    color:white;
+
+    box-shadow:0 18px 35px rgba(37,99,235,.35);
+
+}
+
+.btn-submit-rating:hover{
+
+    transform:translateY(-3px);
+
+    background:#F8FAFC;
+
+    color:#1D4ED8;
+
+}
+
+/*====================================
+        RATING CARD
+====================================*/
+
+.rating-card{
+
+    background:#fff;
+
+    border-radius:24px;
+
+    overflow:hidden;
+
+    border:1px solid #E2E8F0;
+
+    box-shadow:0 10px 30px rgba(15,23,42,.06);
+
+    transition:.30s;
+
+}
+
+.rating-card:hover{
+
+    transform:translateY(-8px);
+
+    box-shadow:0 18px 40px rgba(15,23,42,.12);
+
+}
+
+.rating-image-wrapper{
+
+    position:relative;
+
+    overflow:hidden;
+
+}
+
+.rating-image{
+
+    width:100%;
+
+    height:240px;
+
+    object-fit:cover;
+
+    transition:.35s;
+
+}
+
+.rating-card:hover .rating-image{
+
+    transform:scale(1.05);
+
+}
+
+.rating-price{
+
+    position:absolute;
+
+    top:18px;
+
+    right:18px;
+
+    background:#2563EB;
+
+    color:#fff;
+
+    padding:6px 14px;
+
+    border-radius:30px;
+
+    font-weight:700;
+
+    font-size:.75rem;
+
+}
+
+.rating-body{
+
+    padding:18px;
+
+}
+
+.book-badge{
+
+    display:inline-block;
+
+    padding:6px 14px;
+
+    border-radius:30px;
+
+    background:#DBEAFE;
+
+    color:#2563EB;
+
+    font-size:.75rem;
+
+    font-weight:700;
+
+}
+
+.book-title{
+
+    font-size:1.05rem;
+
+    font-weight:800;
+
+    color:#1E293B;
+
+    min-height:50px;
+
+}
+
+.book-author{
+
+    color:#64748B;
+
+    margin-bottom:25px;
+
+}
+
+.rating-select{
+
+    margin-top:20px;
+
+}
+
+.form-select{
+
+    border-radius:14px;
+
+    border:1px solid #CBD5E1;
+
+    padding:10px 14px;
+
+    font-size:.95rem;
+
+}
+
+.form-select:focus{
+
+    border-color:#2563EB;
+
+    box-shadow:0 0 0 .2rem rgba(37,99,235,.15);
+
+}
+
+/*==========================================
+        SECTION TITLE
+==========================================*/
+
+.section-badge{
+
+    display:inline-block;
+
+    padding:8px 18px;
+
+    border-radius:30px;
+
+    background:#DBEAFE;
+
+    color:#2563EB;
+
+    font-size:.85rem;
+
+    font-weight:700;
+
+}
+
+.section-title{
+
+    font-size:2.2rem;
+
+    font-weight:800;
+
+    color:#1E293B;
+
+}
+
+.section-subtitle{
+
+    color:#64748B;
+
+    font-size:1rem;
+
+    margin-bottom:0;
+
+}
+
+.book-count{
+
+    background:#2563EB;
+
+    color:white;
+
+    padding:12px 24px;
+
+    border-radius:40px;
+
+    font-weight:700;
+
+    box-shadow:0 10px 25px rgba(37,99,235,.20);
+
+}
+
+body{
+
+    background:#f8fafc;
+
+}
+
+.rating-hero{
+
+    margin-bottom:60px;
+
+}
+
+.hero-card{
+
+    background:linear-gradient(135deg,#2563eb,#3b82f6);
+
+    color:#fff;
+
+    border-radius:30px;
+
+    padding:45px;
+
+    position:relative;
+
+    overflow:hidden;
+
+    box-shadow:0 20px 45px rgba(37,99,235,.25);
+
+}
+
+.hero-card::before{
+
+    content:"";
+
+    position:absolute;
+
+    width:260px;
+
+    height:260px;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,.08);
+
+    right:-80px;
+
+    top:-80px;
+
+}
+
+.hero-card::after{
+
+    content:"";
+
+    position:absolute;
+
+    width:180px;
+
+    height:180px;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,.08);
+
+    left:-60px;
+
+    bottom:-60px;
+
+}
+
+.hero-badge{
+
+    display:inline-block;
+
+    padding:8px 18px;
+
+    border-radius:30px;
+
+    background:#ffffff;
+
+    color:#2563eb;
+
+    font-weight:700;
+
+    font-size:.85rem;
+
+}
+
+.hero-title{
+
+    font-size:2.5rem;
+
+    font-weight:800;
+
+    line-height:1.2;
+
+}
+
+.hero-text{
+
+    margin-top:20px;
+
+    font-size:1.05rem;
+
+    line-height:1.8;
+
+    opacity:.95;
+
+}
+
+.hero-circle{
+
+    width:170px;
+
+    height:170px;
+
+    margin:auto;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,.15);
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    font-size:70px;
+
+}
+
+/*==========================================
+        RESPONSIVE
+==========================================*/
+
+@media (max-width:992px){
+
+    .hero-card{
+
+        padding:40px;
+
+        text-align:center;
+
+    }
+
+    .hero-title{
+
+        font-size:2.3rem;
+
+    }
+
+    .hero-circle{
+
+        width:170px;
+
+        height:170px;
+
+        font-size:70px;
+
+        margin-top:30px;
+
+    }
+
+    .submit-card{
+
+        text-align:center;
+
+    }
+
+}
+
+@media (max-width:768px){
+
+    .hero-card{
+
+        padding:30px;
+
+    }
+
+    .hero-title{
+
+        font-size:2rem;
+
+    }
+
+    .section-title{
+
+        font-size:1.7rem;
+
+    }
+
+    .book-count{
+
+        margin-top:15px;
+
+    }
+
+    .rating-image{
+
+        height:260px;
+
+    }
+
+    .submit-title{
+
+        font-size:1.5rem;
+
+    }
+
+    .btn-submit-rating{
+
+        width:100%;
+
+        margin-top:20px;
+
+    }
+
+}
+
+</style>
+
+@endpush

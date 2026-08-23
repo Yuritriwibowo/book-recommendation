@@ -11,9 +11,19 @@ use Illuminate\Http\Request;
 class ImportController extends Controller
 {
     public function index()
-    {
-        return view('admin.import.index');
-    }
+{
+    $totalBooks = Book::count();
+    $totalUsers = User::count();
+    $totalRatings = Rating::count();
+    $totalDataset = $totalBooks + $totalUsers + $totalRatings;
+
+    return view('admin.import.index', compact(
+        'totalBooks',
+        'totalUsers',
+        'totalRatings',
+        'totalDataset'
+    ));
+}
 
     /*
     |--------------------------------------------------------------------------
@@ -101,79 +111,65 @@ class ImportController extends Controller
     */
 
     public function importRatings(Request $request)
-    {
-        $request->validate([
-            'file' => 'required|mimes:csv,txt'
-        ]);
+{
+    $request->validate([
+        'file' => 'required|mimes:csv,txt'
+    ]);
 
-        set_time_limit(0);
+    set_time_limit(0);
 
-        $file = fopen($request->file('file'), 'r');
+    $file = fopen($request->file('file'), 'r');
 
-        $delimiter = $this->detectCsvDelimiter($file);
+    $delimiter = $this->detectCsvDelimiter($file);
 
-        $defaultPassword = bcrypt('password');
+    // skip header
+    fgetcsv($file, 10000, $delimiter);
 
-        // skip header
-        fgetcsv($file, 10000, $delimiter);
+    $success = 0;
+    $failed = 0;
 
-        while (($row = fgetcsv($file, 10000, $delimiter)) !== false) {
+    while (($row = fgetcsv($file, 10000, $delimiter)) !== false) {
 
-            if (count($row) < 3) {
-                continue;
-            }
-
-            $userId = $this->sanitizeCsvValue($row[0] ?? '');
-
-            $isbn = $this->sanitizeCsvValue($row[1] ?? '');
-
-            $rating = $this->sanitizeCsvValue($row[2] ?? '');
-
-            if (
-                $userId === '' ||
-                $isbn === '' ||
-                $rating === ''
-            ) {
-                continue;
-            }
-
-            $user = User::firstOrCreate(
-                [
-                    'email' => 'user' . $userId . '@gmail.com'
-                ],
-                [
-                    'name' => 'User ' . $userId,
-                    'password' => $defaultPassword,
-                    'role' => 'user',
-                    'location' => 'Unknown',
-                    'age' => 18
-                ]
-            );
-
-            $book = Book::where('isbn', $isbn)->first();
-
-            if (!$book) {
-                continue;
-            }
-
-            Rating::updateOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'book_id' => $book->id
-                ],
-                [
-                    'rating' => (int) $rating
-                ]
-            );
+        if (count($row) < 4) {
+            continue;
         }
 
-        fclose($file);
+        $userId = (int) trim($row[1]);
+        $bookId = (int) trim($row[2]);
+        $rating = (int) trim($row[3]);
 
-        return back()->with(
-            'success',
-            'Ratings imported successfully'
+        // pastikan user ada
+        if (!User::where('id', $userId)->exists()) {
+            $failed++;
+            continue;
+        }
+
+        // pastikan buku ada
+        if (!Book::where('id', $bookId)->exists()) {
+            $failed++;
+            continue;
+        }
+
+        Rating::updateOrCreate(
+            [
+                'user_id' => $userId,
+                'book_id' => $bookId,
+            ],
+            [
+                'rating' => $rating,
+            ]
         );
+
+        $success++;
     }
+
+    fclose($file);
+
+    return back()->with(
+        'success',
+        "Ratings imported. Success: {$success}, Failed: {$failed}"
+    );
+}
 
     /*
     |--------------------------------------------------------------------------
@@ -232,9 +228,17 @@ class ImportController extends Controller
                 // CSV
                 $csvId = trim($row[0] ?? '');
 
-                $location = trim($row[1] ?? '');
+                $name = trim($row[1] ?? '');
 
-                $age = trim($row[2] ?? '');
+                $email = trim($row[2] ?? '');
+
+                $password = trim($row[4] ?? '');
+
+                $role = trim($row[8] ?? '');
+
+                $location = trim($row[9] ?? '');
+
+                $age = trim($row[10] ?? '');
 
                 // validasi
                 if ($csvId === '') {
@@ -255,7 +259,14 @@ class ImportController extends Controller
                     continue;
                 }
 
-                if ($age !== '' && !is_numeric($age)) {
+                if (
+                    $age === '' ||
+                    strtoupper($age) === 'NULL' ||
+                    strtoupper($age) === 'N/A'
+                ) {
+                    $age = null;
+                }
+                elseif (!is_numeric($age)) {
 
                     $failed++;
 
@@ -264,7 +275,9 @@ class ImportController extends Controller
                     continue;
                 }
 
+                if ($email == '') {
                 $email = 'user' . $csvId . '@gmail.com';
+                }
 
                 // cari berdasarkan id csv
                 $user = User::find((int)$csvId);
@@ -278,7 +291,7 @@ class ImportController extends Controller
                     $user->id = (int)$csvId;
                 }
 
-                $user->name = 'User ' . $csvId;
+                $user->name = $name != '' ? $name : 'User ' . $csvId;
 
                 $user->email = $email;
 

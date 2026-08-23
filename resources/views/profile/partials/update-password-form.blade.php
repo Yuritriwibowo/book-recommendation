@@ -1,48 +1,130 @@
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-            {{ __('Update Password') }}
-        </h2>
+<div>
 
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-    </header>
+    @if (session('status') === 'password-updated')
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
+        <div class="profile-status">
+
+            <i class="fa-solid fa-circle-check me-2"></i>
+
+            Password berhasil diperbarui.
+
+        </div>
+
+    @endif
+
+
+    <form method="post"
+          action="{{ route('password.update') }}">
+
         @csrf
+
         @method('put')
 
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
-        </div>
 
-        <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
-        </div>
+        {{-- CURRENT PASSWORD --}}
 
-        <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
-        </div>
+        <div class="mb-4">
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+            <label for="current_password">
 
-            @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600 dark:text-gray-400"
-                >{{ __('Saved.') }}</p>
+                Password Saat Ini
+
+            </label>
+
+            <input
+                id="current_password"
+                name="current_password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Masukkan password saat ini">
+
+            @if ($errors->updatePassword->get('current_password'))
+
+                <div class="text-danger small mt-2">
+
+                    {{ $errors->updatePassword->first('current_password') }}
+
+                </div>
+
             @endif
+
         </div>
+
+
+        {{-- NEW PASSWORD --}}
+
+        <div class="mb-4">
+
+            <label for="password">
+
+                Password Baru
+
+            </label>
+
+            <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Masukkan password baru">
+
+            @if ($errors->updatePassword->get('password'))
+
+                <div class="text-danger small mt-2">
+
+                    {{ $errors->updatePassword->first('password') }}
+
+                </div>
+
+            @endif
+
+        </div>
+
+
+        {{-- CONFIRM PASSWORD --}}
+
+        <div class="mb-4">
+
+            <label for="password_confirmation">
+
+                Konfirmasi Password Baru
+
+            </label>
+
+            <input
+                id="password_confirmation"
+                name="password_confirmation"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Ulangi password baru">
+
+            @if ($errors->updatePassword->get('password_confirmation'))
+
+                <div class="text-danger small mt-2">
+
+                    {{ $errors->updatePassword->first('password_confirmation') }}
+
+                </div>
+
+            @endif
+
+        </div>
+
+
+        <div class="d-flex justify-content-end">
+
+            <button
+                type="submit"
+                class="btn btn-warning text-white px-4">
+
+                <i class="fa-solid fa-key me-2"></i>
+
+                Perbarui Password
+
+            </button>
+
+        </div>
+
     </form>
-</section>
+
+</div>

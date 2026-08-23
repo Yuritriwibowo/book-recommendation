@@ -10,140 +10,198 @@ use App\Models\Transaction;
 class DashboardController extends Controller
 {
     public function index()
-    {
-        /*
-        |--------------------------------------------------------------------------
-        | Statistik Sistem
-        |--------------------------------------------------------------------------
-        */
+{
+    $totalBooks = Book::count();
 
-        $totalBooks = Book::count();
+    $totalUsers = User::where(
+        'role',
+        'user'
+    )->count();
 
-        $totalUsers = User::where(
-            'role',
-            'user'
-        )->count();
+    $totalTransactions = Transaction::count();
 
-        $totalTransactions = Transaction::count();
+    $totalSales = Transaction::sum('total');
 
-        $totalSales = Transaction::sum('total');
+    return view(
+        'admin.dashboard',
+        compact(
+            'totalBooks',
+            'totalUsers',
+            'totalTransactions',
+            'totalSales'
+        )
+    );
+}
 
-        /*
-        |--------------------------------------------------------------------------
-        | Evaluasi Sistem Rekomendasi
-        |--------------------------------------------------------------------------
-        */
+   public function evaluation()
+{
+    $evaluation = [
 
-        $evaluation = [
-            'rmse' => 0,
-            'mae' => 0,
-            'precision' => 0,
-            'users' => 0,
-            'books' => 0,
-            'ratings' => 0
-        ];
+        'rmse' => 0,
+        'mae' => 0,
 
-        try {
+        'precision' => 0,
+        'recall' => 0,
+        'f1_score' => 0,
 
-            $pythonPath = "python";
+        'precision_at_10' => 0,
+        'recall_at_10' => 0,
 
-            $scriptPath = base_path(
-                'evaluasiGlobal.py'
+        'users' => 0,
+        'books' => 0,
+        'ratings' => 0,
+
+        'tp' => 0,
+        'fp' => 0,
+        'tn' => 0,
+        'fn' => 0
+
+    ];
+
+    $jsonPath = storage_path(
+        'app/evaluation/hasil_evaluasi.json'
+    );
+
+    if (file_exists($jsonPath)) {
+
+        $json = file_get_contents($jsonPath);
+
+        $result = json_decode($json, true);
+
+        if (
+            json_last_error() === JSON_ERROR_NONE &&
+            is_array($result)
+        ) {
+
+            $evaluation = array_merge(
+                $evaluation,
+                $result
             );
 
-            $command =
-                $pythonPath .
-                " \"" .
-                $scriptPath .
-                "\"";
-
-            $output = shell_exec($command);
-
-            if ($output) {
-
-                $json = json_decode(
-                    trim($output),
-                    true
-                );
-
-                if ($json) {
-
-                    $evaluation = $json;
-                }
-            }
-        } catch (\Exception $e) {
-
-            logger()->error(
-                $e->getMessage()
-            );
         }
 
-        return view(
-            'admin.dashboard',
-            compact(
-                'totalBooks',
-                'totalUsers',
-                'totalTransactions',
-                'totalSales',
-                'evaluation'
-            )
-        );
     }
+
+    return view(
+        'admin.evaluation',
+        [
+            'evaluation' => $evaluation
+        ]
+    );
+}
+
+    
+    public function generateEvaluation()
+{
+    set_time_limit(0);
+
+    $python = "python";
+
+    $script = base_path(
+        'evaluasiGlobal.py'
+    );
+
+    shell_exec(
+        $python .
+        ' "' .
+        $script .
+        '"'
+    );
+
+    return redirect()
+        ->route('admin.evaluation')
+        ->with(
+            'success',
+            'Evaluasi sistem berhasil dihitung.'
+        );
+}
+
+
     public function exportEvaluasi()
-    {
-        try {
+{
+    try {
 
-            $pythonPath = "python";
+        // ==========================================
+        // CARI FILE HASIL EVALUASI TERBARU
+        // ==========================================
 
-            $scriptPath = base_path(
-                'evaluasiGlobal.py'
-            );
+        $files = glob(
+            public_path('VALIDASI_GLOBAL_*.xlsx')
+        );
 
-            $command =
-                $pythonPath .
-                ' "' .
-                $scriptPath .
-                '" export';
 
-            $output = shell_exec($command);
+        // ==========================================
+        // JIKA FILE BELUM ADA
+        // ==========================================
 
-            $json = json_decode(
-                trim($output),
-                true
-            );
-
-            if (
-                !$json ||
-                !isset($json['filename'])
-            ) {
-
-                return back()->with(
-                    'error',
-                    'Gagal membuat file evaluasi.'
-                );
-            }
-
-            $file = public_path(
-                $json['filename']
-            );
-
-            if (!file_exists($file)) {
-
-                return back()->with(
-                    'error',
-                    'File Excel tidak ditemukan.'
-                );
-            }
-
-            return response()->download(
-                $file
-            )->deleteFileAfterSend(true);
-        } catch (\Exception $e) {
+        if (empty($files)) {
 
             return back()->with(
                 'error',
-                $e->getMessage()
+                'File Excel evaluasi belum tersedia. Silakan jalankan evaluasi terlebih dahulu.'
             );
+
         }
+
+
+        // ==========================================
+        // URUTKAN BERDASARKAN FILE TERBARU
+        // ==========================================
+
+        usort(
+            $files,
+            function ($a, $b) {
+
+                return filemtime($b) <=> filemtime($a);
+
+            }
+        );
+
+
+        // ==========================================
+        // AMBIL FILE PALING BARU
+        // ==========================================
+
+        $file = $files[0];
+
+
+        // ==========================================
+        // CEK FILE
+        // ==========================================
+
+        if (!file_exists($file)) {
+
+            return back()->with(
+                'error',
+                'File Excel evaluasi tidak ditemukan.'
+            );
+
+        }
+
+
+        // ==========================================
+        // DOWNLOAD EXCEL
+        // ==========================================
+
+        return response()->download(
+            $file,
+            basename($file),
+            [
+                'Content-Type' =>
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ]
+        );
+
+
+    } catch (\Exception $e) {
+
+        return back()->with(
+            'error',
+            'Gagal mengunduh file evaluasi: ' .
+            $e->getMessage()
+        );
+
     }
+}
+
 }

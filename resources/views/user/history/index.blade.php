@@ -11,13 +11,13 @@
 
                 <h2 class="fw-bold mb-1">
 
-                    Transaction History
+                    Riwayat Transaksi
 
                 </h2>
 
                 <p class="text-muted mb-0">
 
-                    Your purchased books and ratings
+                    Buku yang Anda beli dan peringkatnya
 
                 </p>
 
@@ -196,7 +196,7 @@
 
             <div class="alert alert-info">
 
-                No transaction found
+                Tidak Ada Riwayat Transaksi
 
             </div>
         @endforelse

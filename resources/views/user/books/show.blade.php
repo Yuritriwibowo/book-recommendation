@@ -1,398 +1,621 @@
 @extends('layouts.user')
 
 @section('content')
-    <style>
-        body {
-            background: #f1f5f9;
-        }
-
-        .book-detail-card {
-            border: none;
-            border-radius: 32px;
-            overflow: hidden;
-            background: white;
-            box-shadow: 0 25px 60px rgba(0, 0, 0, .08);
-        }
-
-        /* IMAGE */
-
-        .book-image-wrapper {
-            background: linear-gradient(135deg, #eef2ff, #f8fafc);
-            min-height: 100%;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .book-image-wrapper::before {
-            content: '';
-            position: absolute;
-            width: 260px;
-            height: 260px;
-            background: rgba(79, 70, 229, .08);
-            border-radius: 50%;
-            top: -100px;
-            right: -100px;
-        }
-
-        .book-image {
-            height: 620px;
-            object-fit: contain;
-            transition: .4s ease;
-            z-index: 2;
-            position: relative;
-        }
-
-        .book-image:hover {
-            transform: scale(1.03);
-        }
-
-        /* BADGE */
-
-        .book-badge {
-            position: absolute;
-            top: 25px;
-            left: 25px;
-            z-index: 5;
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            color: white;
-            padding: 10px 18px;
-            border-radius: 50px;
-            font-size: 13px;
-            font-weight: 700;
-            box-shadow: 0 10px 25px rgba(79, 70, 229, .25);
-        }
-
-        /* CONTENT */
-
-        .detail-content {
-            padding: 50px;
-        }
-
-        .book-title {
-            font-size: 3rem;
-            font-weight: 800;
-            color: #0f172a;
-            line-height: 1.2;
-        }
-
-        .book-author {
-            color: #64748b;
-            font-size: 18px;
-            margin-bottom: 25px;
-        }
-
-        .rating-stars {
-            color: #f59e0b;
-            font-size: 18px;
-            margin-bottom: 20px;
-        }
-
-        .book-price {
-            font-size: 3rem;
-            font-weight: 800;
-            color: #4f46e5;
-            margin-bottom: 30px;
-        }
-
-        /* INFO BOX */
-
-        .info-box {
-            background: #f8fafc;
-            border-radius: 22px;
-            padding: 22px;
-            transition: .3s ease;
-            border: 1px solid #e2e8f0;
-            height: 100%;
-        }
-
-        .info-box:hover {
-            transform: translateY(-5px);
-            background: white;
-            box-shadow: 0 15px 30px rgba(0, 0, 0, .06);
-        }
-
-        .info-label {
-            color: #64748b;
-            font-size: 13px;
-            margin-bottom: 8px;
-            display: block;
-            text-transform: uppercase;
-            letter-spacing: .5px;
-        }
-
-        .info-value {
-            color: #0f172a;
-            font-weight: 700;
-            font-size: 18px;
-        }
-
-        /* BUTTON */
-
-        .btn-modern {
-            border: none;
-            border-radius: 18px;
-            padding: 16px 30px;
-            font-weight: 700;
-            font-size: 16px;
-            transition: .3s ease;
-        }
 
-        .btn-buy {
-            background: linear-gradient(135deg, #16a34a, #22c55e);
-            color: white;
-            box-shadow: 0 15px 30px rgba(34, 197, 94, .25);
-        }
+<style>
 
-        .btn-buy:hover {
-            transform: translateY(-3px);
-            color: white;
-        }
+/*==================================
+            DETAIL PAGE
+===================================*/
 
-        .btn-cart {
-            background: linear-gradient(135deg, #f59e0b, #f97316);
-            color: white;
-            box-shadow: 0 15px 30px rgba(249, 115, 22, .25);
-        }
+.detail-page{
 
-        .btn-cart:hover {
-            transform: translateY(-3px);
-            color: white;
-        }
+    max-width:1250px;
 
-        /* ALERT */
+    margin:auto;
 
-        .custom-alert {
-            border: none;
-            border-radius: 20px;
-            padding: 18px 22px;
-            background: linear-gradient(135deg, #dcfce7, #bbf7d0);
-            color: #166534;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, .05);
-        }
+}
 
-        @media(max-width:991px) {
+/*==================================
+        BREADCRUMB
+===================================*/
 
-            .detail-content {
-                padding: 35px 25px;
-            }
+.breadcrumb-custom{
 
-            .book-title {
-                font-size: 2rem;
-            }
+    display:flex;
 
-            .book-price {
-                font-size: 2.2rem;
-            }
+    align-items:center;
 
-            .book-image {
-                height: 420px;
-            }
+    gap:10px;
 
-        }
-    </style>
+    margin-bottom:30px;
 
-    <div class="container py-5">
+    font-size:15px;
 
-        {{-- ALERT --}}
-        @if (session('success'))
-            <div class="alert custom-alert alert-dismissible fade show mb-4">
+}
 
-                <strong>Success!</strong>
-                {{ session('success') }}
+.breadcrumb-custom a{
 
-                <button type="button" class="btn-close" data-bs-dismiss="alert">
-                </button>
+    color:#64748B;
 
-            </div>
-        @endif
+    text-decoration:none;
 
-        <div class="card book-detail-card">
+    font-weight:500;
 
-            <div class="row g-0">
+}
 
-                {{-- IMAGE --}}
-                <div class="col-lg-5">
+.breadcrumb-custom a:hover{
 
-                    <div class="book-image-wrapper d-flex align-items-center justify-content-center p-4">
+    color:#2563EB;
 
-                        {{-- BADGE --}}
-                        <div class="book-badge">
-                            📚 Best Collection
-                        </div>
+}
 
-                        <img src="{{ $book->image }}" class="img-fluid book-image"
-                            onerror="this.src='https://via.placeholder.com/400x600?text=No+Image'">
+.breadcrumb-custom span{
 
-                    </div>
+    color:#94A3B8;
 
-                </div>
+}
 
-                {{-- DETAIL --}}
-                <div class="col-lg-7">
+/*==================================
+        MAIN CARD
+===================================*/
 
-                    <div class="detail-content">
+.detail-card{
 
-                        {{-- TITLE --}}
-                        <h1 class="book-title mb-3">
+    background:#fff;
 
-                            {{ $book->title }}
+    border-radius:24px;
 
-                        </h1>
+    padding:45px;
 
-                        {{-- AUTHOR --}}
-                        <div class="book-author">
+    box-shadow:0 15px 35px rgba(15,23,42,.08);
 
-                            ✍️ By {{ $book->author }}
+}
 
-                        </div>
+/*==================================
+        BOOK COVER
+===================================*/
 
-                        {{-- RATING --}}
-                        <div class="rating-stars">
+.cover-wrapper{
 
-                            @php
+    text-align:center;
 
-                                $rating10 = $book->ratings_avg_rating ?? 0;
+}
 
-                                $rating5 = round($rating10 / 2);
+.book-cover{
 
-                            @endphp
+    width:250px;
 
-                            @for ($i = 1; $i <= 5; $i++)
-                                @if ($i <= $rating5)
-                                    ⭐
-                                @else
-                                    ☆
-                                @endif
-                            @endfor
+    height:360px;
 
-                            <span class="text-muted fs-6 ms-2">
-                                ({{ number_format($rating10, 1) }}/10)
-                            </span>
+    object-fit:cover;
 
-                        </div>
+    border-radius:18px;
 
-                        {{-- PRICE --}}
-                        <div class="book-price">
+    box-shadow:0 20px 45px rgba(15,23,42,.18);
 
-                            Rp {{ number_format($book->price) }}
+    transition:.3s;
 
-                        </div>
+}
 
-                        {{-- INFO --}}
-                        <div class="row mb-4">
+.book-cover:hover{
 
-                            <div class="col-md-6 mb-3">
+    transform:translateY(-6px);
 
-                                <div class="info-box">
+}
 
-                                    <span class="info-label">
-                                        Publisher
-                                    </span>
+/*==================================
+        BOOK DETAIL
+===================================*/
 
-                                    <div class="info-value">
+.book-title{
 
-                                        {{ $book->publisher }}
+    font-size:38px;
 
-                                    </div>
+    font-weight:800;
 
-                                </div>
+    color:#1E293B;
 
-                            </div>
+    line-height:1.3;
 
-                            <div class="col-md-6 mb-3">
+    margin-bottom:12px;
 
-                                <div class="info-box">
+}
 
-                                    <span class="info-label">
-                                        Year
-                                    </span>
+.book-author{
 
-                                    <div class="info-value">
+    color:#64748B;
 
-                                        {{ $book->year }}
+    font-size:18px;
 
-                                    </div>
+    margin-bottom:22px;
 
-                                </div>
+}
 
-                            </div>
+.rating-box{
 
-                            <div class="col-md-6 mb-3">
+    display:inline-flex;
 
-                                <div class="info-box">
+    align-items:center;
 
-                                    <span class="info-label">
-                                        Stock
-                                    </span>
+    gap:10px;
 
-                                    <div class="info-value">
+    padding:12px 18px;
 
-                                        {{ $book->stock }} Books
+    border-radius:50px;
 
-                                    </div>
+    background:#FFF7ED;
 
-                                </div>
+    color:#F59E0B;
 
-                            </div>
+    font-weight:700;
 
-                            <div class="col-md-6 mb-3">
+    margin-bottom:35px;
 
-                                <div class="info-box">
+}
 
-                                    <span class="info-label">
-                                        Book ID
-                                    </span>
+.rating-box i{
 
-                                    <div class="info-value">
+    font-size:18px;
 
-                                        #{{ $book->id }}
+}
 
-                                    </div>
+/*==================================
+        INFO LIST
+===================================*/
 
-                                </div>
+.info-item{
 
-                            </div>
+    display:flex;
 
-                        </div>
+    justify-content:space-between;
 
-                        {{-- BUTTON --}}
-                        <div class="d-flex flex-wrap gap-3">
+    align-items:center;
 
-                            {{-- BUY --}}
-                            <form action="{{ route('user.checkout', $book->id) }}" method="POST">
+    padding:16px 0;
 
-                                @csrf
+    border-bottom:1px solid #E2E8F0;
 
-                                <button class="btn btn-modern btn-buy">
+}
 
-                                    🛒 Buy Now
+.info-item:last-child{
 
-                                </button>
+    border-bottom:none;
 
-                            </form>
+}
 
-                            {{-- CART --}}
-                            <form action="{{ route('user.cart.add', $book->id) }}" method="POST">
+.info-title{
 
-                                @csrf
+    color:#64748B;
 
-                                <button class="btn btn-modern btn-cart">
+    font-weight:500;
 
-                                    ➕ Add to Cart
+}
 
-                                </button>
+.info-value{
 
-                            </form>
+    color:#1E293B;
 
-                        </div>
+    font-weight:700;
 
-                    </div>
+}
 
-                </div>
+/*==================================
+        BUTTON
+===================================*/
 
-            </div>
+.action-group{
+
+    display:flex;
+
+    gap:15px;
+
+    margin-top:35px;
+
+    flex-wrap:wrap;
+
+}
+
+.btn-buy{
+
+    background:linear-gradient(135deg,#2563EB,#4F46E5);
+
+    color:#fff;
+
+    border:none;
+
+    border-radius:14px;
+
+    padding:14px 28px;
+
+    font-weight:600;
+
+    box-shadow:0 10px 25px rgba(37,99,235,.25);
+
+}
+
+.btn-buy:hover{
+
+    color:#fff;
+
+    transform:translateY(-3px);
+
+}
+
+.btn-cart{
+
+    background:#fff;
+
+    border:2px solid #E2E8F0;
+
+    color:#334155;
+
+    border-radius:14px;
+
+    padding:14px 28px;
+
+    font-weight:600;
+
+}
+
+.btn-cart:hover{
+
+    background:#2563EB;
+
+    color:#fff;
+
+    border-color:#2563EB;
+
+}
+
+/*==================================
+        QUICK INFORMATION
+===================================*/
+
+.quick-info{
+
+    margin-top:35px;
+
+    background:#FFFFFF;
+
+    border:1px solid #E2E8F0;
+
+    border-radius:20px;
+
+    padding:28px;
+
+    box-shadow:0 8px 25px rgba(15,23,42,.05);
+
+}
+
+.quick-title{
+
+    font-size:22px;
+
+    font-weight:700;
+
+    color:#1E293B;
+
+    margin-bottom:25px;
+
+}
+
+.quick-grid{
+
+    display:grid;
+
+    grid-template-columns:repeat(2,minmax(0,1fr));
+
+    gap:18px;
+
+}
+
+.quick-item{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:16px;
+
+    padding:16px;
+
+    border-radius:14px;
+
+    background:#F8FAFC;
+
+}
+
+.quick-icon{
+
+    width:52px;
+
+    height:52px;
+
+    border-radius:14px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    background:#DBEAFE;
+
+    color:#2563EB;
+
+    font-size:20px;
+
+}
+
+.quick-label{
+
+    font-size:13px;
+
+    color:#64748B;
+
+}
+
+.quick-value{
+
+    font-size:16px;
+
+    font-weight:700;
+
+    color:#1E293B;
+
+}
+
+@media(max-width:768px){
+
+.quick-grid{
+
+grid-template-columns:1fr;
+
+}
+
+}
+
+/*==================================
+        RESPONSIVE
+===================================*/
+
+@media(max-width:992px){
+
+    .detail-card{
+
+        padding:28px;
+
+    }
+
+    .book-cover{
+
+        width:210px;
+
+        height:300px;
+
+        margin-bottom:30px;
+
+    }
+
+    .book-title{
+
+        font-size:30px;
+
+    }
+
+}
+
+</style>
+
+<div class="detail-page">
+
+    {{-- Breadcrumb --}}
+    <div class="breadcrumb-custom">
+
+        <a href="{{ route('user.dashboard') }}">
+
+            <i class="fa-solid fa-house"></i>
+
+            Dashboard
+
+        </a>
+
+        <span>/</span>
+
+        <a href="{{ route('user.books.index') }}">
+
+            Books
+
+        </a>
+
+        <span>/</span>
+
+        <span>{{ Str::limit($book->title,30) }}</span>
+
+    </div>
+
+    <div class="detail-card">
+
+        <div class="row align-items-center">
+
+{{-- ===============================
+        LEFT : BOOK COVER
+================================ --}}
+
+<div class="col-lg-4 text-center mb-4 mb-lg-0">
+
+    <div class="cover-wrapper">
+
+        <img src="{{ $book->image }}"
+             alt="{{ $book->title }}"
+             class="book-cover"
+             onerror="this.src='https://via.placeholder.com/250x360?text=No+Image'">
+
+    </div>
+
+</div>
+
+{{-- ===============================
+        RIGHT : BOOK DETAIL
+================================ --}}
+
+<div class="col-lg-8">
+
+    {{-- Book Title --}}
+    <h1 class="book-title">
+
+        {{ $book->title }}
+
+    </h1>
+
+    {{-- Author --}}
+    <div class="book-author">
+
+        <i class="fa-solid fa-pen-nib me-2 text-primary"></i>
+
+        {{ $book->author }}
+
+    </div>
+
+    {{-- Rating --}}
+    <div class="rating-box">
+
+        <i class="fa-solid fa-star"></i>
+
+        <span>
+
+            {{ number_format($book->ratings_avg_rating ?? 0,1) }}
+
+        </span>
+
+        <small class="text-secondary">
+
+            ({{ $book->ratings_count ?? 0 }} Ratings)
+
+        </small>
+
+    </div>
+
+    {{-- Book Information --}}
+    <div class="info-list">
+
+        <div class="info-item">
+
+            <span class="info-title">
+
+                Publisher
+
+            </span>
+
+            <span class="info-value">
+
+                {{ $book->publisher ?: '-' }}
+
+            </span>
+
+        </div>
+
+        <div class="info-item">
+
+            <span class="info-title">
+
+                ISBN
+
+            </span>
+
+            <span class="info-value">
+
+                {{ $book->isbn ?: '-' }}
+
+            </span>
+
+        </div>
+
+        <div class="info-item">
+
+            <span class="info-title">
+
+                Publication Year
+
+            </span>
+
+            <span class="info-value">
+
+                {{ $book->year ?: '-' }}
+
+            </span>
+
+        </div>
+
+        <div class="info-item">
+
+            <span class="info-title">
+
+                Stock
+
+            </span>
+
+            <span class="info-value">
+
+                {{ $book->stock }} Books
+
+            </span>
 
         </div>
 
     </div>
+
+        {{-- ===============================
+            ACTION BUTTON
+    ================================ --}}
+
+    <div class="action-group">
+
+        {{-- Buy Now --}}
+        <form action="{{ route('user.checkout', $book->id) }}" method="POST">
+
+            @csrf
+
+            <button type="submit" class="btn btn-buy">
+
+                <i class="fa-solid fa-bag-shopping me-2"></i>
+
+                Beli Sekarang
+
+            </button>
+
+        </form>
+
+        {{-- Add to Cart --}}
+        <form action="{{ route('user.cart.add', $book->id) }}" method="POST">
+
+            @csrf
+
+            <button type="submit" class="btn btn-cart">
+
+                <i class="fa-solid fa-cart-plus me-2"></i>
+
+                Tambahkan ke Keranjang
+
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+</div>
+
+</div>
+
+{{-- =====================================
+        QUICK INFORMATION
+====================================== --}}
+
+
+
+</div>
+
 @endsection

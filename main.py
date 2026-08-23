@@ -18,7 +18,7 @@ if len(sys.argv) > 1:
 # CONFIG
 # =========================================
 
-K = 5
+K = 10
 TOP_N = 10
 MIN_SIMILARITY = 0.10
 MIN_COMMON_BOOKS = 1
@@ -31,7 +31,7 @@ conn = mysql.connector.connect(
     host="localhost",
     user="root",
     password="",
-    port="3307",
+    port="3306",
     database="book_recommendation"
 )
 
